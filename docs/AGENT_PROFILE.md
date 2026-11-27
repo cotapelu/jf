@@ -821,3 +821,18 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** `SessionManager` persists a file only once the session contains a conversation, so a programmatic "create" could not simply append metadata — and faking a user message would pollute the agent context.
 - **Resolution:** `createSession` creates an empty file, lets the SDK write its header and renames it to the SDK naming convention; the manager is re-pointed with `setSessionFile` so later entries land in the final file.
 - **Rule for future changes:** never fabricate conversation entries to force persistence; drive the SDK's own file lifecycle.
+
+## Cycle 151 Weakness Updates (2026-11-27)
+
+### The CLI Duplicates An SDK-Owned Path Convention
+- **Severity:** HIGH (mitigated in Cycle 151)
+- **Failure mode:** `projectSessionRoot()` in `src/cli/session-store.ts` re-implements the SDK's per-project session directory encoding. If the SDK changes the encoding, `jf session list` returns an empty list while the TUI keeps working — a silent, user-visible regression with no error.
+- **Mitigation:** `src/tests/sdk-session-layout.test.ts` compares the CLI path against `SessionManager.create(cwd).getSessionDir()` for the real working directory and for a path with spaces and dots; an SDK change now fails the suite instead of silently emptying the CLI.
+- **Residual risk:** the SDK could change the encoding in a way that only affects *reading* (not the path), which the path-equality test would not catch. A future cycle should compare a round-tripped session file as well.
+- **Rule for future changes:** any code that mirrors SDK behaviour must be pinned by a test that asserts equality with the SDK itself, not by a snapshot of the current output.
+
+### Dependency Ranges Resolve Higher Than Planned
+- **Severity:** LOW (observed in Cycle 151)
+- **Failure mode:** `npm install @earendil-works/pi-coding-agent@^1.6.1` installed **1.7.0**, because the caret range admits every 1.x release. The intent (1.6.1) and the result (1.7.0) diverged without an error.
+- **Resolution:** the published tarballs were compared before accepting the result, and the API surface the CLI depends on was verified unchanged. The manifest now states `^1.7.0`, so the lockfile and the intent agree.
+- **Rule for future changes:** after any `npm install` with a range, print the resolved version and compare it with the intended one; if they differ, diff the public API before continuing.

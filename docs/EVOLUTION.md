@@ -1612,3 +1612,19 @@ Feature parity is reached, so the trajectory moves to **dependency currency and 
 ### Anticipated Debt
 - The startup budget (3000 ms) was raised because a loaded build machine reached 2.0 s; a dedicated benchmark job would give a stable baseline per environment.
 - `jf session switch` relies on the SDK's mtime-based "most recent" selection; an SDK upgrade that changes that ordering would silently alter `--continue` behaviour.
+
+## Cycle 151 - Pi SDK Upgrade And Session Layout Pinning (2026-11-27)
+
+### Progress
+- **Dependency currency**: the runtime dependency family moved from `^1.5.0` to `^1.7.0` (installed 1.7.0) after verifying that `session-manager`, `cli/args` and the package exports are unchanged for the APIs the CLI uses. 0 vulnerabilities, 1461 tests green, all 27 gates green.
+- **Coupling safety**: the CLI's replication of the SDK's session directory encoding is now guarded by an equality test against the SDK itself, so the next SDK upgrade cannot silently empty `jf session list`.
+
+### Trajectory Adjustment
+The dependency backlog is closed for the SDK family, so the trajectory moves to **internal consistency and structural debt**:
+1. P2 — migrate the remaining `console.error` / `console.warn` call sites to the structured logger (`src/logger.ts`), so every diagnostic carries the same formatting and channel contract.
+2. P2 — refactor the oversized `AgentTeam` class in `src/extensions/team/team-manager.ts` (the largest remaining function-length violation) into focused collaborators.
+3. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The SDK is consumed through its public entry points plus two behaviours that are only *documented* by convention (session file naming, per-project directory encoding). The new test mitigates the directory encoding; the file naming is still asserted only through the CLI's own round trip.
+- `^1.7.0` will silently admit 1.8.x on the next `npm install`; the "resolved version must be printed and diffed" rule is now part of the upgrade procedure.
