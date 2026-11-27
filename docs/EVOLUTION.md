@@ -1682,6 +1682,26 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 156 - Project Profile Refactor And Session Store Performance (2026-11-27)
+
+### Progress
+- **Second budget paydown**: the function-length budget dropped from 150 to 143 and the complexity budget from 32 to 28; the constants were lowered in the same cycle, so the ratchet is tighter than before.
+- **Startup intelligence is now tested**: the project-profile detection gained 22 tests, so the thresholds that adapt to every project (coverage, PR reviews, SLA, security level) are pinned instead of implicit.
+- **The CLI no longer reads 1.3 GB to answer one question**: session lookups are bounded (head/tail windows plus a file-name index), which removed an 11.3 s command and the flaky chaos gate it caused.
+
+### Trajectory Adjustment
+The budget campaign continues, and the session store showed that the same ratchet has to cover **I/O** as well as line counts:
+1. P2 — `src/extensions/hooks/auto-compact-85.ts` (~93 lines) and `src/tools/session/operations/*` (26–43 lines each).
+2. P2 — `src/extensions/capability-system/extension.ts` (56 lines), `src/extensions/renderers/memory-renderer.ts` (54/49 lines) and `src/tools/multi-agent/parent-tools.ts` (`awaitResult`, 22 lines).
+3. P2 — lower the budget constants after each batch.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The session summary reads a 32 KB window at each end of a transcript. A transcript whose metadata lives in the middle and exceeds both windows is still summarised from the head only; the SDK appends metadata at the end, so the risk is low but not zero.
+- The risk fallback classifies a project without a git repository as `medium` risk. That is intentionally conservative, but it means an exported source tree without history is treated more strictly than a working repository.
+- The team heuristics rely on `git shortlog` and `git branch -r`; in a shallow clone the author and commit counts understate the real team size.
+
+
 ## Cycle 155 - Multi-Agent Refactor And First Budget Paydown (2026-11-27)
 
 ### Progress

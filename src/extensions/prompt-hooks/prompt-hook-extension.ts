@@ -2,11 +2,11 @@
 // 1. IMPORTS
 // ============================================================================
 
-import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { createLogger } from '../utils/logger.js';
-import { join } from 'node:path';
-import { readFile } from 'node:fs/promises';
-import { getBuiltinPrompt, getAllBuiltinPrompts } from './prompts/index.js';
+import { getAllBuiltinPrompts } from './prompts/index.js';
+import { createGoalCommand } from './goal-command.js';
+import { createPromptCommand } from './prompt-command.js';
 
 const logger = createLogger('PromptHook');
 
@@ -20,70 +20,21 @@ const logger = createLogger('PromptHook');
 export default function(pi: ExtensionAPI) {
   logger.info('Extension loaded');
 
-  // Command: /goal - reads GOAL.md from project root
-  pi.registerCommand('goal', {
-    description: 'Send GOAL.md content to the conversation',
-    handler: async (_argsString: string, ctx: ExtensionContext) => {
-      const goalPath = join(ctx.cwd, 'GOAL.md');
-      try {
-        const content = await readFile(goalPath, 'utf-8');
-        pi.sendUserMessage(content);
-      } catch (err) {
-        if (err instanceof Error) {
-          const nodeErr = err as NodeJS.ErrnoException;
-          if (nodeErr.code === 'ENOENT') {
-            ctx.ui.notify('GOAL.md not found in project root.', 'error');
-          } else {
-            ctx.ui.notify(`Error reading GOAL.md: ${err.message}`, 'error');
-          }
-        } else {
-          ctx.ui.notify(`Unexpected error: ${String(err)}`, 'error');
-        }
-      }
-    },
-  });
-
-  // Command: /prompt - execute built-in prompts with argument substitution
   const prompts = getAllBuiltinPrompts();
 
-  pi.registerCommand('prompt', {
-    description: `Built-in prompts: ${prompts.map(p => p.name).join(', ')}. Usage: /prompt <prompt-name> [args...]`,
-    getArgumentCompletions: (prefix: string) => {
-      return prompts
-        .filter(p => p.name.startsWith(prefix))
-        .map(p => ({
-          label: p.name,
-          value: p.name,
-          description: p.description,
-        }));
-    },
-    handler: async (_argsString: string, ctx: ExtensionContext) => {
-      const args = parseCommandArgs(_argsString);
-      if (args.length === 0) {
-        const names = prompts.map(p => p.name).join(', ');
-        ctx.ui.notify(`Usage: /prompt <prompt-name> [args...]\nAvailable prompts: ${names}`, 'warning');
-        return;
-      }
-      const promptName = args[0];
-      const promptArgs = args.slice(1);
-      const prompt = getBuiltinPrompt(promptName);
-      if (!prompt) {
-        const names = prompts.map(p => p.name).join(', ');
-        ctx.ui.notify(`Prompt "${promptName}" not found. Available: ${names}`, 'error');
-        return;
-      }
-      try {
-        const content = substitutePromptArgs(prompt.content, promptArgs);
-        pi.sendUserMessage(content);
-      } catch (err) {
-        if (err instanceof Error) {
-          ctx.ui.notify(`Error: ${err.message}`, 'error');
-        } else {
-          ctx.ui.notify(`Unexpected error: ${String(err)}`, 'error');
-        }
-      }
-    },
-  });
+  // Command: /goal - reads GOAL.md from project root
+  pi.registerCommand('goal', createGoalCommand(pi));
+
+  // Command: /prompt - execute built-in prompts with argument substitution
+  pi.registerCommand(
+    'prompt',
+    createPromptCommand({
+      pi,
+      prompts,
+      parseArgs: parseCommandArgs,
+      substituteArgs: substitutePromptArgs,
+    }),
+  );
 }
 
 // ============================================================================
@@ -133,4 +84,3 @@ export function substitutePromptArgs(content: string, args: string[]): string {
   result = result.replace(/\$\{@:([0-9]+)(?::([0-9]+))?\}/g, (_, startStr, lenStr) => { const start = parseInt(startStr, 10) - 1; if (start < 0) return ''; const length = lenStr ? parseInt(lenStr, 10) : undefined; const slice = length !== undefined ? args.slice(start, start + length) : args.slice(start); return slice.join(' '); });
   return result;
 }
-

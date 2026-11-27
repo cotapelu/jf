@@ -5960,6 +5960,34 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 156 - Project Profile Refactor + Session Store Performance - 2026-11-27 22:40 UTC
+- **Type**: R (Refactor) + P (Performance) + B (Bug Fix)
+- **Priority**: HIGH
+- **Duration**: ~55 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +27 tests (1563 passing across 155 files, up from 1536)
+- **Coverage Delta**: Statements 92.44% → 92.39% (-0.05), Branches 84.66% → 84.76% (+0.10), Functions 92.31% → 92.42% (+0.11), Lines 93.44% → 93.41% (-0.03)
+- **Budget Delta**: function-length violations 150 → **143**, complexity violations 32 → **28**; the constants in `src/tools/release/quality-budget.ts` were lowered to the new values in the same cycle.
+- **Root Causes Fixed**:
+  - `src/project-profile.ts` was a **498-line** module whose `detectDeployment` (62 lines), `generateMarkdown` (61), `adaptQualityConfig` (53) and `detectRisk` (51) all broke the 20-line standard, and it had **no tests**.
+  - The risk keyword scan ran `git grep ... || true`, so a failed scan was indistinguishable from "no match": every project outside a git repository was classified as **low risk** instead of the intended conservative fallback.
+  - The team classification tested the author count before the review-process signals, so a repository with a `CODEOWNERS` file was classified as **solo**; the infrastructure-directory probe was dead code (both branches returned `cloud`).
+  - `src/cli/session-store.ts` read every transcript with `readFileSync` — the global session directory holds **585 files / 1.3 GB** (the largest single transcript is 52 MB) — so `jf session info <id>` and `jf session list` each read the whole corpus: **11.3 s per invocation**. The chaos gate inherited this and exceeded its 30 s spawn timeout under load, which failed the release suite.
+  - The name and tag scan only covered the **first 200 lines** of a transcript, but `jf rename` and `jf tag` append their entries at the **end** of the file: the display name and the tags were invisible for any session with more than 200 entries.
+- **Changes**:
+  - New `src/project-profile/` modules — `types.ts`, `size.ts`, `risk.ts`, `deployment.ts`, `team.ts`, `quality-config.ts`, `markdown.ts`, `override.ts`, `detect.ts`, `write.ts` — each detector is split into guard clauses and small helpers; `src/project-profile.ts` keeps the public API (`detectProjectProfile`, `adaptQualityConfig`, `writeProjectProfile`, `loadOverride`, the default export) so `src/main.ts` is unchanged.
+  - The risk scan now distinguishes "no match" (git exit code 1) from a failed scan (any other code) and falls back to the compliance document / conservative `medium` classification instead of reporting `low`.
+  - The team classification checks the review-process signals (CODEOWNERS, pull request volume, author count) before the solo heuristic; the infrastructure-directory probe now records the directory as evidence.
+  - `src/cli/session-store.ts` now reads bounded **head and tail windows** (32 KB each) instead of whole transcripts, resolves a session id from the file name (`<timestamp>_<id>.jsonl`) and falls back to a header-only scan (4 KB per file) when the name does not match.
+  - New `src/tests/project-profile.test.ts` (22 tests): every size/risk/deployment/team branch, the quality-configuration adaptation, the markdown output for all variants, the override parsing and the conservative risk fallback.
+  - New `src/tests/session-store-metadata.test.ts` (5 tests): id lookup by file name, a 40 000-entry transcript that must still resolve in under a second, tags appended after the scan window, the latest display name of a long transcript and the unknown-id path.
+- **Verification**: `npm run lint` → 0 errors, 171 warnings; `npm run typecheck` → clean; 1563/1563 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 92.39/84.76/92.42/93.41; the quality budget reports 143/143 and 28/28; the built CLI was measured before and after: `jf session info <unknown-id>` 11 339 ms → **1 578 ms**, `jf session list` 11 339 ms → **1 573 ms**.
+- **System Audit (10 dimensions)**: Business logic — the detectors keep their original classification rules, the only behavioural changes are the two documented fixes (conservative risk outside git, CODEOWNERS precedence). E2E — `make all-gates` runs the chaos, CLI smoke and release suites against the built binary, and the CLI timing was measured end-to-end. Concurrency — the session store is read-only and stateless; the detection runs are independent. DB — N/A. Cache — N/A. Idempotency — repeated lookups return the same session; the bounded reads never mutate a transcript. Failure scenarios — a missing transcript, a truncated header, a corrupt JSONL line and an unreadable file are all handled by the existing guards; the risk fallback covers a failed scan. Security — the session store still only reads files below the configured roots; no new external surface. Scalability — the lookup is now O(files) directory entries plus O(1) bounded reads instead of O(1.3 GB) of I/O. Observability — the risk fallback logs a warning with the reason instead of silently under-reporting the risk.
+- **Next**: continue the function-length campaign with `src/extensions/hooks/auto-compact-85.ts` (~93 lines) and `src/tools/session/operations/*` (26–43 lines each), then lower the budget constants again.
+
+
+---
+
 ## Cycle 155 - Multi-Agent Refactor + Runtime Tests + Budget Tightening - 2026-11-27 21:40 UTC
 - **Type**: R (Refactor) + T (Test)
 - **Priority**: HIGH

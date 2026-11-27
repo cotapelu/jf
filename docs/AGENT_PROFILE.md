@@ -897,6 +897,33 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 156 Weakness Updates (2026-11-27)
+
+### The Project Profile Was One 498-Line Module Without Tests
+- **Severity:** HIGH (resolved in Cycle 156)
+- **Failure mode:** `src/project-profile.ts` mixed the detectors, the quality adaptation and the markdown rendering in one file; four functions exceeded the 20-line standard and the module had no test at all, so a change to the detection rules could silently alter every startup threshold.
+- **Resolution:** the module is split into ten focused files under `src/project-profile/`, the public API is unchanged, and 22 tests pin every classification branch.
+- **Rule for future changes:** a new detection rule needs a test in `src/tests/project-profile.test.ts`; the detector file stays under 20 lines per function.
+
+### Detection Heuristics Failed Open
+- **Severity:** HIGH (resolved in Cycle 156)
+- **Failure mode:** the risk scan swallowed the `git grep` failure (`|| true`), so a project without a git repository was classified as **low risk**; the team classifier checked the author count first, so a repository with `CODEOWNERS` was classified as **solo**; the infrastructure probe returned the same value on both branches.
+- **Resolution:** the scan now distinguishes "no match" from "scan failed" and applies the conservative fallback, the review-process signals take precedence, and the infrastructure probe records evidence.
+- **Rule for future changes:** a detection heuristic must fail closed — when the evidence cannot be collected, the conservative classification applies and a warning is logged.
+
+### The CLI Read Every Session Transcript To Find One Session
+- **Severity:** HIGH (resolved in Cycle 156)
+- **Failure mode:** `src/cli/session-store.ts` loaded each transcript with `readFileSync`; with 585 transcripts and 1.3 GB of data in the global session directory, `jf session info` and `jf session list` each took 11.3 s and read the whole corpus. The chaos gate inherited the delay and blew its 30 s spawn timeout under load, which failed the release suite.
+- **Resolution:** bounded head and tail windows (32 KB), an id lookup by file name and a header-only fallback; the measured invocation time dropped to 1.6 s.
+- **Rule for future changes:** transcript access is always bounded — never load a session file as a whole, and resolve ids from the file name first.
+
+### Session Metadata Was Read From The Wrong End Of The File
+- **Severity:** MEDIUM (resolved in Cycle 156)
+- **Failure mode:** the name and tag scan covered only the first 200 lines, but `jf rename` and `jf tag` append their entries at the end of the transcript — so the display name and the tags were invisible for any session with more than 200 entries.
+- **Resolution:** the summary now merges a bounded head window with a bounded tail window; `src/tests/session-store-metadata.test.ts` pins the behaviour for long transcripts.
+- **Rule for future changes:** metadata that is appended must be read from the tail; the head scan alone is not sufficient.
+
+
 ## Cycle 155 Weakness Updates (2026-11-27)
 
 ### The Multi-Agent Tool Had No Tests And A 70-Line Router
