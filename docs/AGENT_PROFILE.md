@@ -718,3 +718,28 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Issue:** 28 `console.log`/`console.debug` calls remain in production sources (down from 29 after the auto-continue cleanup).
 - **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.
 
+
+## Cycle 146 Weakness Updates (2026-11-27)
+
+### Published Package Was Not Runtime-Self-Contained
+- **Severity:** HIGH (resolved in Cycle 146)
+- **Failure mode:** the build copied `src/extensions/**/*` into `dist/`, so the published package depended on Node's experimental TypeScript type-stripping to load capability plugins, and shipped 374 duplicate `.ts` files plus 340 source maps.
+- **Resolution:** `resolveRuntimeModulePath()` selects the compiled `.js` sibling when the `.ts` source is absent; the build copies only runtime assets (`.md`, `.json`, and `.js` files without a `.ts` sibling); the manifest publishes `dist` only and excludes source maps.
+- **Rule for future changes:** every path-based dynamic import (`manifest.json` → capability, command registry → command module) must resolve to a compiled artifact in the published package. Add a tarball-level smoke test whenever a new runtime asset is introduced.
+
+### Duplicate JavaScript/TypeScript Implementations Silently Shadowed Each Other
+- **Severity:** MEDIUM (resolved in Cycle 146)
+- **Failure mode:** `plugins/git/capabilities/diff.js` was a stale copy of `diff.ts` containing TypeScript-only syntax (`as const`). Because the asset copy ran after `tsc`, it overwrote the compiled output and the `git.diff` capability failed to load in the packaged artifact (`Unexpected identifier 'as'`).
+- **Resolution:** the asset copier skips `.js` files that have a `.ts` sibling, so compiled output always wins; the legacy file itself is preserved in the repository.
+- **Rule for future changes:** never keep a hand-written `.js` twin next to a `.ts` implementation. If a legacy file must stay, exclude it from runtime copies and document it.
+
+### Release Artifact Drift Was Invisible Until Packaging
+- **Severity:** MEDIUM (resolved in Cycle 146)
+- **Failure mode:** without a `files` allowlist the tarball contained 1009 entries (~4.1 MB) including `scripts/`, `docs/`, `.husky/`, `.piclaw/`, `.tmp/` and ~200 `evo-test-*`/`dep-tree-*` fixtures; nothing in the pipeline detected it.
+- **Resolution:** `files: ["dist", "!dist/**/*.map"]` plus the blocking `package-audit` gate (forbidden-path patterns + 700-file ceiling). The tarball is now 369 entries / 276 KB.
+- **Rule for future changes:** keep the packaging gate in `make quality`; treat a rise in the published entry count as a regression.
+
+### Console Output Debt (unchanged)
+- **Severity:** MEDIUM
+- **Issue:** 28 `console.log`/`console.debug` calls remain in production sources.
+- **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.

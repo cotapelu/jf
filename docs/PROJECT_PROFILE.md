@@ -1,12 +1,12 @@
 # Project Profile
 
-**Generated**: 2026-10-27T08:54:55.650Z
+**Generated**: 2026-11-27T13:37:29.548Z
 **Source**: Auto-detected at startup
 
 ## Size
 - Category: **MEDIUM**
 - Evidence:
-  - LOC: 44804
+  - LOC: 47156
   - Files: 311
   - Tests: 139
   - Dependencies: 26
@@ -14,8 +14,8 @@
 ## Risk
 - Category: **HIGH**
 - Evidence:
-  - High-risk keywords: 559
-  - Medium-risk keywords: 1260
+  - High-risk keywords: 563
+  - Medium-risk keywords: 1554
   - Low-risk keywords: 76
 - ⚠️ High-risk keywords detected – full compliance scanning enabled
 
@@ -29,13 +29,13 @@
 - Cost Optimization: Required
 
 ## Team
-- Category: **SMALL**
+- Category: **SOLO**
 - Evidence:
-  - Authors (30d): 2
-  - Commits (30d): 3
+  - Authors (30d): 1
+  - Commits (30d): 5
   - PR estimate: 0
   - CODEOWNERS: No
-- Process: 1 review required
+- Process: Self-merge allowed
 
 ## Applied Thresholds
 
@@ -47,8 +47,8 @@
 | Security Scan | HIGH | CRITICAL | high risk |
 | Performance Gates | Required | Yes | high risk |
 | Compliance Matrix | Full | Yes | high risk |
-| PR Reviews Required | 1 | 1 | small team |
-| SLA Initial Review | <24h | <4h | small team |
+| PR Reviews Required | 1 | 0 | solo team |
+| SLA Initial Review | <24h | <168h | solo team |
 
 ## Manual Override
 

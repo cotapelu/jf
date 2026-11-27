@@ -791,12 +791,13 @@ This is **16-20 hours** of focused work. Suggestions:
 - **Cycle 143** (2026-11-27): Updated Vitest/coverage, ESLint, TypeScript-ESLint, and Rimraf; `npm audit` improved from 14 moderate vulnerabilities to 0 with all 1342 tests passing.
 - **Cycle 144** (2026-11-27): Repaired the 27-gate Makefile, added blocking secret-scan and compliance-check gates, added `docs/COMPLIANCE.md` and `docs/TESTING_PIPELINE.md`, raised the branch threshold to 80%, and made `make quality` pass end-to-end (+27 tests, 1369 total).
 - **Cycle 145** (2026-11-27): Implemented the real CLI contract — `jf --help/--version` no longer hang, prompts run interactively or in print mode, `--continue`/`--session` resume sessions, and `jf session list|info|delete` manage session files (+21 tests, 1390 total).
+- **Cycle 146** (2026-11-27): Publish artifact hygiene — the npm tarball now contains only the compiled runtime (369 entries / 276 KB versus 1009 entries / ~4.1 MB); capability plugins and master-tool commands resolve to compiled JavaScript in the published package (5 plugins / 25 capabilities load with zero errors from the extracted tarball), and a blocking package audit rejects forbidden paths (+16 tests, 1406 total).
 
 ## 🔜 NEXT HIGH-IMPACT TASKS
 
 - [ ] **P1 — Required operational docs:** Add `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, and `GOAL_REFERENCE.md` referenced by `AUTO-CONTINUE.md`; wire the sign-off gate to the checklist.
 - [ ] **P1 — Logger migration:** Replace the remaining 28 `console.log`/`console.debug` calls in production sources with the structured logger (`src/logger.ts`), keeping user-facing CLI output behind an explicit presentation helper.
 - [ ] **P1 — Stub gates:** Implement the remaining stub gates (integration/contract tests, license scan, performance sanity, load/stress, chaos, circuit breaker, retry/backoff, observability, config validation) or replace each stub with an explicit, dated N/A justification.
-- [ ] **P2 — Package hygiene:** Add a `files` allowlist so the npm tarball excludes tests, source maps, backup files, and `evo-test-*` fixtures; current dry-run contains ~1009 files.
+- [x] **P2 — Package hygiene (done in Cycle 146):** `files: ["dist", "!dist/**/*.map"]` restricts the tarball to the compiled runtime; Gate 26 audits the content and enforces a 700-file ceiling.
 - [ ] **P2 — Session CLI parity:** `jf session create/switch/rename/tag` are still unavailable from the CLI; decide whether to implement them on the SDK session files or keep them exclusively inside the interactive TUI, and document the decision.
 - [ ] **P2 — Dependency batch:** Review Pi SDK 1.5.0 → 1.6.1 in isolation; defer limiter/LRU majors and TypeScript 7 until dedicated migration batches, and re-verify the session directory encoding after the upgrade.

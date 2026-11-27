@@ -19,6 +19,7 @@ import type { ExtensionContext, AgentToolResult } from "@earendil-works/pi-codin
 import { getCapabilityRegistry } from "./registry.js";
 import { MANIFEST_FILENAME } from "./types.js";
 import { generateCapabilityGuidelines, extractMinimalParams } from "./guideline-generator.js";
+import { resolveRuntimeModulePath } from "../runtime-module.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -201,8 +202,8 @@ export class PluginLoader {
     pluginId: string, pluginPath: string,
     capMan: CapabilityManifest, pluginMan: PluginManifest
   ): Promise<Capability> {
-    const executePath = join(pluginPath, capMan.execute);
-    const rendererPath = capMan.renderer ? join(pluginPath, capMan.renderer) : null;
+    const executePath = resolveRuntimeModulePath(join(pluginPath, capMan.execute));
+    const rendererPath = capMan.renderer ? resolveRuntimeModulePath(join(pluginPath, capMan.renderer)) : null;
     const { executeFn } = await this.loadExecuteModule(executePath);
     const renderResultFn = rendererPath ? await this.loadRendererModule(rendererPath) : undefined;
     const { capabilityId, finalGuidelines, promptSnippet } = this.computeCapabilityMetadata(pluginMan, capMan);

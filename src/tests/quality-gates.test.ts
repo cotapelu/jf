@@ -114,4 +114,20 @@ describe("quality gate pipeline", () => {
     expect(content).toContain("[x]");
     expect(content).toMatch(/Next Audit/i);
   });
+
+  it("publishes only the runtime artifact", () => {
+    expect(packageJson.files).toEqual(["dist", "!dist/**/*.map"]);
+  });
+
+  it("does not copy TypeScript sources into the published artifact", () => {
+    const buildScript = packageJson.scripts.build as string;
+
+    expect(buildScript).toContain("copy-runtime-assets.ts");
+    expect(buildScript).not.toContain('cpx "src/extensions/**/*" dist/extensions');
+  });
+
+  it("verifies the package content in the packaging gate", () => {
+    expect(makefile).toContain("npm run package-audit");
+    expect(packageJson.scripts["package-audit"]).toBeTruthy();
+  });
 });

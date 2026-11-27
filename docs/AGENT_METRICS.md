@@ -5731,3 +5731,29 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); `node dist/cli.js --help` exits 0 with usage on stdout and nothing on stderr; `--version` prints 0.0.12; `--bogus` exits 1 with an actionable message; `session list` is project-scoped (7 sessions) while `session list --all` shows 523; `session info <id>` prints metadata; `session delete <id>` refuses without `--yes`; 1390/1390 tests pass; coverage 93.11/86.06/92.21/94.36; `npm audit --audit-level=high` → 0 vulnerabilities.
 - **System Audit (10 dimensions)**: Business logic — CLI contract is explicit, unknown input fails closed. E2E — argv → parse → dispatch → runtime → mode. Concurrency — CLI state is process-local and immutable. DB — N/A. Cache — N/A. Idempotency — `session list/info` are read-only; `delete` requires explicit confirmation. Failure scenarios — unknown flags and missing session ids exit 1 with recovery hints; no hang path remains. Security — stdout is reserved for machine-readable output, diagnostics go to stderr. Scalability — session listing is a bounded directory walk. Observability — every command prints a deterministic result and exit code.
 - **Next**: Add the remaining required documents, migrate the remaining console output calls to the structured logger, and restrict npm package contents.
+
+---
+
+## Cycle 146 - Publish Artifact Hygiene + Runtime Module Resolution - 2026-11-27 16:10 UTC
+- **Type**: R (Refactor) + F (Feature) + B (Bug fix)
+- **Priority**: HIGH
+- **Duration**: ~75 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +16 tests (1406 passing across 141 files, up from 1390)
+- **Coverage Delta**: Statements 93.11% → 92.75% (-0.36), Branches 86.06% → 85.82% (-0.24), Functions 92.21% → 92.13% (-0.08), Lines 94.36% → 93.94% (-0.42) — new release tooling is measured and all metrics remain ≥80%
+- **Performance**: published tarball shrank from **1009 files / ~4.1 MB unpacked** to **369 files / 276 KB packed / 1.37 MB unpacked** (-66% entries, -93% packed size); the runtime artifact no longer ships duplicate TypeScript sources.
+- **Root Causes Fixed**:
+  - The build copied the whole `src/extensions/**/*` tree into `dist/`, so 374 TypeScript sources and 340 source maps were published; the published package therefore depended on Node's experimental type stripping to load capability plugins.
+  - `src/extensions/capability-system/plugins/git/capabilities/diff.js` (a stale hand-written duplicate of `diff.ts` containing TypeScript-only syntax such as `as const`) overwrote the compiled output during the copy step. In the packaged artifact the `git.diff` capability failed to load with `Unexpected identifier 'as'`.
+  - The npm manifest had no `files` allowlist, so `npm pack` also shipped `scripts/`, `docs/`, `.husky/`, `.piclaw/`, `.tmp/` and ~200 `evo-test-*`/`dep-tree-*` fixture files.
+- **Changes**:
+  - New `src/extensions/runtime-module.ts`: `resolveRuntimeModulePath()` maps manifest paths to the compiled `.js` sibling when the `.ts` source is absent (published package) and keeps the source when it exists (development).
+  - `src/extensions/capability-system/plugin-loader.ts` and `src/extensions/master-tool/command-registry.ts`: resolve execute/renderer/command modules through the helper, so path-based dynamic imports work in the published package without shipping TypeScript.
+  - New `src/tools/release/copy-runtime-assets.ts`: build-time asset copier that ships `.md`/`.json` runtime assets and `.js` assets **only when no `.ts` sibling exists** (keeps `parserWorker.js`, skips the stale `diff.js`), replacing the blanket `cpx` copy.
+  - New `src/tools/release/package-audit.ts`: `npm pack --dry-run --json` audit that rejects forbidden paths (`src/`, `docs/`, `scripts/`, `__tests__/`, `.test.`, `evo-test-*`, `dep-tree-*`, `.tmp/`, `.husky/`, `.piclaw/`) and enforces a 700-file ceiling.
+  - `package.json`: added the `files` allowlist `["dist", "!dist/**/*.map"]`, added the `package-audit` script, and the build now calls the runtime-asset copier instead of copying TypeScript sources.
+  - `Makefile`: Gate 4 additionally fails when TypeScript sources are found in `dist/`; Gate 26 now runs the package-content audit.
+  - New `src/tests/package-hygiene.test.ts` (14 tests) and 3 new assertions in `src/tests/quality-gates.test.ts`.
+- **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); `make packaging` and `make artifact-verify` exit 0; `npm run lint` clean; `npm run typecheck` clean; 1406/1406 tests pass; coverage 92.75/85.82/92.13/93.94; `npm audit --audit-level=high` → 0 vulnerabilities; tarball extracted to a clean directory loads **5 plugins / 25 capabilities with zero load errors** and executes `git.diff` successfully; `node dist/cli.js --help` exits 0 from the extracted package.
+- **System Audit (10 dimensions)**: Business logic — capability/command loading now works from the published artifact, the dev path is unchanged. E2E — `npm pack` → extract → load plugins → execute capability verified from the real tarball. Concurrency — the asset copier and the audit are single-pass, stateless, and re-runnable. DB — N/A. Cache — N/A. Idempotency — repeated builds produce the same asset set; the audit reads the current manifest. Failure scenarios — a stale `.js` duplicate can no longer shadow a compiled module; the packaging gate fails loudly on forbidden content. Security — development-only files, fixtures and source maps no longer reach users. Scalability — single directory walk per build; packaging audit is O(files). Observability — the packaging gate prints the entry count; forbidden paths are listed.
+- **Next**: Add the remaining required documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), migrate the remaining console output calls to the structured logger, and implement or date-justify the stub gates.

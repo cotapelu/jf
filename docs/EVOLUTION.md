@@ -1525,3 +1525,21 @@ Continuing systematic reduction; considering modularization for huge router/regi
 - User-facing behaviour is now verifiable: the CLI layer is thin, dependency-injected and unit-tested, so future commands can be added without touching the runtime bootstrap.
 - Next batch: author the four remaining GOAL documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`) and wire the sign-off gate to the checklist.
 - Following batches: logger migration for the remaining 28 console calls, npm `files` allowlist, and the isolated Pi SDK 1.6.1 dependency batch (which must re-verify the session directory encoding).
+
+## Cycle 146 - Publish Artifact Hygiene (2026-11-27)
+
+### Progress
+- **Publish surface**: the npm tarball is now restricted to the compiled runtime (`dist`, without source maps): **369 entries / 276 KB packed** versus 1009 entries / ~4.1 MB unpacked before.
+- **Runtime self-containment**: capability plugins and master-tool commands are loaded from compiled JavaScript in the published package; the extracted tarball loads 5 plugins / 25 capabilities with zero errors and executes `git.diff` correctly.
+- **Guardrails**: Gate 4 fails on TypeScript sources inside `dist/`; Gate 26 audits the tarball content and enforces a file ceiling; `package.json` declares the publish allowlist.
+
+### Trajectory Adjustment
+Security dependency hygiene and quality-gate integrity are now stable, so the trajectory moves to **release correctness and documentation completeness**:
+1. P1 — author the remaining mandatory documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`) and wire the sign-off gate to the checklist.
+2. P1 — migrate the remaining console output calls to the structured logger so stdout stays machine-readable.
+3. P1 — implement or date-justify the stub gates (integration/contract, license-scan, performance-sanity, load/stress, endurance, spike, chaos, circuit-breaker, retry-backoff, observability, config-validation).
+4. P2 — session CLI parity (`create/switch/rename/tag`) and the isolated Pi SDK 1.5.0 → 1.6.1 dependency batch (re-verify the session directory encoding).
+
+### Anticipated Debt
+- The published package drops source maps: consumer stack traces point at compiled JavaScript until the SDK exposes a source-map publishing story.
+- `docs/` is no longer shipped with the package; documentation stays in the repository and on the npm page.

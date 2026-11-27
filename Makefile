@@ -42,6 +42,7 @@ artifact-verify: ## Gate 4: Verify build artifacts (dist/)
 	@test -d dist || (echo "❌ dist/ directory missing"; exit 1)
 	@test -f dist/main.js || (echo "❌ dist/main.js missing"; exit 1)
 	@test -f dist/cli.js || (echo "❌ dist/cli.js missing"; exit 1)
+	@! find dist -name '*.ts' ! -name '*.d.ts' -print -quit | grep -q . || (echo "❌ TypeScript sources shipped in dist/"; exit 1)
 	@echo "✓ Artifacts verified"
 
 static-analysis: ## Gate 5: ESLint passes (0 errors, limited warnings)
@@ -175,9 +176,10 @@ config-validation: ## Gate 25: Configuration validation
 	@echo "⚠️ Config validation not yet implemented – skipping"
 	@true
 
-packaging: ## Gate 26: Packaging verification (docker/npm pack)
+packaging: ## Gate 26: Packaging verification (npm pack + content audit)
 	@echo "=== Gate 26: Packaging ==="
 	@npm pack --dry-run >/dev/null 2>&1 || (echo "❌ npm pack dry-run failed"; exit 1)
+	@npm run package-audit
 	@echo "✓ Packaging OK"
 
 # ========================================

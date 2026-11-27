@@ -19,6 +19,7 @@ import type {
   MasterToolOptions
 } from "./types/command-module.js";
 import { CommandExecutor } from "./command-executor.js";
+import { resolveRuntimeModulePath } from "../runtime-module.js";
 import { DEFAULT_MASTER_TOOL_OPTIONS } from "./types/command-module.js";
 import type { ExecutionContext } from "./command-executor.js";
 
@@ -163,7 +164,7 @@ export class CommandRegistry {
 
   private createCommandLoader(filePath: string, commandName: string): CommandLoader {
     return async () => {
-      const fileUrl = `file://${filePath}`;
+      const fileUrl = `file://${resolveRuntimeModulePath(filePath)}`;
       const module = await import(fileUrl);
       if (!module.metadata || !module.schema || !module.execute) {
         throw new Error(`Invalid command module: ${commandName}. Must export metadata, schema, execute`);
