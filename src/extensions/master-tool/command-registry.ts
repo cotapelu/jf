@@ -72,7 +72,7 @@ export class CommandRegistry {
       this.isInitialized = true;
       logger.info(`Loaded ${this.executor.listCommands().length} commands`);
     } catch (error) {
-      console.error("[CommandRegistry] Failed to initialize:", error);
+      logger.error("[CommandRegistry] Failed to initialize:", error);
       throw error;
     }
   }
@@ -81,7 +81,7 @@ export class CommandRegistry {
     if (this.isInitialized) return;
     if (this.initPromise) return this.initPromise;
     this.initPromise = this.initializeOnce().catch(err => {
-      console.error("[CommandRegistry] Failed to initialize:", err);
+      logger.error("[CommandRegistry] Failed to initialize:", err);
       throw err;
     });
     return this.initPromise;
@@ -95,11 +95,11 @@ export class CommandRegistry {
       const entries = await readdir(this.commandsDir, { withFileTypes: true });
       await Promise.all(
         entries.map(entry => this.processScanEntry(entry).catch(err => {
-          console.error(`[CommandRegistry] Error processing ${entry.name}:`, err);
+          logger.error(`[CommandRegistry] Error processing ${entry.name}:`, err);
         }))
       );
     } catch (error) {
-      console.warn(`[CommandRegistry] Could not scan commands directory: ${String(error)}`);
+      logger.warn(`[CommandRegistry] Could not scan commands directory: ${String(error)}`);
     }
   }
 
@@ -132,7 +132,7 @@ export class CommandRegistry {
         await this.processCategoryFile(category, categoryDir, file);
       }
     } catch (error) {
-      console.warn(`[CommandRegistry] Could not scan category ${category}: ${String(error)}`);
+      logger.warn(`[CommandRegistry] Could not scan category ${category}: ${String(error)}`);
     }
   }
 
@@ -199,7 +199,7 @@ export class CommandRegistry {
         errorCount: 0
       });
     } catch (error) {
-      console.error(`[CommandRegistry] Failed to load metadata for ${commandName}:`, error);
+      logger.error(`[CommandRegistry] Failed to load metadata for ${commandName}:`, error);
     }
   }
 

@@ -17,6 +17,7 @@ function writtenText(spy: WriteSpy): string {
 describe('createLogger', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('should create logger with no prefix', () => {
@@ -28,12 +29,10 @@ describe('createLogger', () => {
 
     l.error('test error');
     l.warn('test warn');
-    l.info('test info');
-    l.debug('test debug');
     l.stderr('test stderr');
 
     expect(writtenText(stderr)).toBe(
-      'test error\ntest warn\ntest info\ntest debug\ntest stderr\n',
+      '[ERROR] test error\n[WARN] test warn\ntest stderr\n',
     );
   });
 
@@ -46,10 +45,8 @@ describe('createLogger', () => {
 
     l.error('err');
     l.warn('warn');
-    l.info('info');
-    l.debug('debug');
 
-    expect(writtenText(stderr)).toBe('[MyTag] err\n[MyTag] warn\n[MyTag] info\n[MyTag] debug\n');
+    expect(writtenText(stderr)).toBe('[MyTag] [ERROR] err\n[MyTag] [WARN] warn\n');
   });
 
   it('default logger should work', () => {
@@ -66,7 +63,21 @@ describe('createLogger', () => {
     l.debug('debug stays on stderr');
 
     expect(stdout).not.toHaveBeenCalled();
-    expect(writtenText(stderr)).toBe('[Channel] info stays on stderr\n[Channel] debug stays on stderr\n');
+    expect(stderr).not.toHaveBeenCalled();
+  });
+
+  it('shows low levels when PI_LOG_LEVEL enables them', () => {
+    vi.stubEnv('PI_LOG_LEVEL', 'debug');
+    const { stdout, stderr } = captureWrites();
+    const l = createLogger('Channel');
+
+    l.info('info stays on stderr');
+    l.debug('debug stays on stderr');
+
+    expect(stdout).not.toHaveBeenCalled();
+    expect(writtenText(stderr)).toBe(
+      '[Channel] [INFO] info stays on stderr\n[Channel] [DEBUG] debug stays on stderr\n',
+    );
   });
 
   it('formats non-string arguments', () => {

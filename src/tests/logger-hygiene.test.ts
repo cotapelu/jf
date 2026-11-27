@@ -35,6 +35,22 @@ describe("logger hygiene", () => {
     expect(offenders.map((file) => file.replace(root, ""))).toEqual([]);
   });
 
+  it("keeps every direct console call out of production sources", () => {
+    const offenders = sources.filter((file) =>
+      /console\.(log|debug|info|warn|error)\(/.test(readFileSync(file, "utf8")),
+    );
+
+    expect(offenders.map((file) => file.replace(root, ""))).toEqual([]);
+  });
+
+  it("routes the shared logger through a severity aware level filter", () => {
+    const loggerSource = readFileSync(join(sourceRoot, "logger.ts"), "utf8");
+
+    expect(loggerSource).toContain("PI_LOG_LEVEL");
+    expect(loggerSource).toContain("PI_LOG_FORMAT");
+    expect(loggerSource).toContain("SEVERITY");
+  });
+
   it("routes the extension logger diagnostics to stderr", () => {
     const loggerSource = readFileSync(join(sourceRoot, "extensions", "utils", "logger.ts"), "utf8");
 

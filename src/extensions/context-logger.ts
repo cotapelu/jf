@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, BeforeProviderRequestEvent } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { logger } from "../logger.js";
 
 const AGENT_DIR = getAgentDir();
 const CONFIG_DIR_NAME = dirname(AGENT_DIR).split(/[/\\]/).pop() || ".pi";
@@ -62,7 +63,7 @@ export default function (pi: ExtensionAPI): any {
 			appendFileSync(effectiveLogFile, logEntry);
 		} catch (err) {
 			// Log error but don't break the request flow
-			console.error("[ContextLogger] Failed to write log:", err);
+			logger.error("[ContextLogger] Failed to write log:", err);
 		}
 	});
 	// Return empty object to satisfy extension discovery

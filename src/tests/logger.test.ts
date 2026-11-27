@@ -46,18 +46,22 @@ describe('logger', () => {
     });
   });
 
-  it('logs JSON for exact level set', async () => {
+  it('logs JSON for the configured level and every more severe level', async () => {
     process.env.PI_LOG_FORMAT = 'json';
     process.env.PI_LOG_LEVEL = 'warn';
     const { logger: reloadedLogger } = await importLogger();
     const { stderr } = captureWrites();
 
+    reloadedLogger.info('info-msg');
     reloadedLogger.warn('warn-msg');
     reloadedLogger.error('error-msg');
 
-    const parsed = JSON.parse(writtenText(stderr));
-    expect(parsed.level).toBe('warn');
-    expect(parsed.message).toBe('warn-msg');
+    const entries = writtenText(stderr)
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(entries.map((entry) => entry.level)).toEqual(['warn', 'error']);
+    expect(entries[0].message).toBe('warn-msg');
   });
 
   it('does not log if PI_LOG_LEVEL is unset', async () => {

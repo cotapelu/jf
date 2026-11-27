@@ -11,6 +11,7 @@ import { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { getCurrentCwd, getCurrentResourceLoader } from '../../runtime-context.js';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
+import { logger } from "../../logger.js";
 
 function getSkillPaths(cwd: string, skill: string): string[] {
   return [
@@ -108,7 +109,7 @@ You: (follow instructions and analyze code)
         details: { toolCallId, skill: params.skill, status: 'success', path: loaded.path, duration: Date.now() - start }
       };
     } catch (e: any) {
-      console.error(`[skill-tool] Failed to load skill:`, e);
+      logger.error(`[skill-tool] Failed to load skill:`, e);
       return buildSkillError(e, start, toolCallId, params.skill);
     }
   },
@@ -136,7 +137,7 @@ export async function listAvailableSkills(cwd: string): Promise<Array<{ name: st
       }
     }
   } catch (error) {
-    console.warn('[skill-tool] Could not list skills:', error);
+    logger.warn('[skill-tool] Could not list skills:', error);
   }
 
   return skills;

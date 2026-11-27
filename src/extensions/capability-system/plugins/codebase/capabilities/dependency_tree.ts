@@ -11,6 +11,7 @@ import { promises as fs } from "fs";
 import { join, dirname, relative, resolve } from "path";
 import { Worker } from "worker_threads";
 import { fileURLToPath } from "url";
+import { logger } from "../../../../../logger.js";
 
 // __filename unused
 
@@ -400,7 +401,7 @@ export async function execute(params: { files: string[]; entryPoints?: string[] 
     const output = formatOutput(relResult, params.entryPoints ?? []);
     return { content: [{ type: "text" as const, text: output }], isError: false, details: relResult };
   } catch (err) {
-    console.error('dependency_tree execute error:', err);
+    logger.error('dependency_tree execute error:', err);
     return handleParseError(err, params, cwd);
   }
 }

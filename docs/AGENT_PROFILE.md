@@ -836,3 +836,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** `npm install @earendil-works/pi-coding-agent@^1.6.1` installed **1.7.0**, because the caret range admits every 1.x release. The intent (1.6.1) and the result (1.7.0) diverged without an error.
 - **Resolution:** the published tarballs were compared before accepting the result, and the API surface the CLI depends on was verified unchanged. The manifest now states `^1.7.0`, so the lockfile and the intent agree.
 - **Rule for future changes:** after any `npm install` with a range, print the resolved version and compare it with the intended one; if they differ, diff the public API before continuing.
+
+## Cycle 152 Weakness Updates (2026-11-27)
+
+### Two Loggers With Conflicting Contracts
+- **Severity:** HIGH (resolved in Cycle 152)
+- **Failure mode:** `src/logger.ts` was silent without `PI_LOG_LEVEL` while `src/extensions/utils/logger.ts` printed everything unconditionally. Diagnostics therefore had two different formats, no shared level semantics and no JSON representation — a log aggregator could not parse them uniformly.
+- **Resolution:** one shared core (`src/logger.ts`) with severity filtering, pretty/JSON output and tags; the extension logger is now a thin wrapper that only owns the stdout/stderr channel split.
+- **Rule for future changes:** new diagnostics go through `src/logger.ts` (or the extension wrapper); the default level is `warn`, so failures are always visible and `info`/`debug` are opt-in via `PI_LOG_LEVEL`.
+
+### Unlevelled Console Output Bypassed The Loggers
+- **Severity:** MEDIUM (resolved in Cycle 152)
+- **Failure mode:** 43 `console.error` / `console.warn` calls in 18 files wrote raw text without a level or component tag, so failures could not be filtered or correlated.
+- **Resolution:** all call sites migrated; Gate 1 now fails on any `console.*` in production source and `src/tests/logger-hygiene.test.ts` asserts the same rule.
+- **Rule for future changes:** Gate 1 is the enforcement point — a new `console.*` call fails the build.
+
+### Stdout Was Reserved For User Output But Not Enforced
+- **Severity:** MEDIUM (resolved in Cycle 152)
+- **Failure mode:** `logger.log('Extension loaded')` wrote to stdout from an extension, which would have corrupted `jf --mode json` output.
+- **Resolution:** the call became `logger.info(...)` (stderr); `logger.log` has no remaining production call site, so stdout only carries intentional user-facing output.
+- **Rule for future changes:** `logger.log` must stay unused in production code; machine-readable output owns stdout.

@@ -82,7 +82,7 @@ export class AgentTeam implements AgentTeamRuntime {
         this.onUpdate(update);
       } catch (e) {
         // Ignore update errors - don't break team execution
-        console.warn('Failed to send update:', e);
+        logger.warn('Failed to send update:', e);
       }
     }
   }
@@ -153,7 +153,7 @@ export class AgentTeam implements AgentTeamRuntime {
     await Promise.allSettled(
       this.runtimes.map(rt =>
         (rt.dispose ? rt.dispose() : Promise.resolve()).catch(err =>
-          console.error("Failed to dispose agent runtime:", err)
+          logger.error("Failed to dispose agent runtime:", err)
         )
       )
     );
@@ -167,7 +167,7 @@ export class AgentTeam implements AgentTeamRuntime {
         registry.unregister(this.id);
       }
     } catch (e) {
-      console.warn('Failed to unregister team from registry:', e);
+      logger.warn('Failed to unregister team from registry:', e);
     }
   }
 
@@ -652,7 +652,7 @@ export class AgentTeam implements AgentTeamRuntime {
         const controller = new AbortController();
         this.childControllers.set(role, controller);
         const p = (this.runAgentLoop(role, runtime, controller)).catch(err => {
-          console.error(`Agent ${role} loop crashed:`, err);
+          logger.error(`Agent ${role} loop crashed:`, err);
         });
         this.childPromises.push(p);
       }
@@ -715,7 +715,7 @@ export class AgentTeam implements AgentTeamRuntime {
       await runtime.session.prompt(prompt);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error(`Agent ${role} prompt error:`, error);
+      logger.error(`Agent ${role} prompt error:`, error);
       this.notifyUpdate(this.createUpdate(
         `❌ Agent ${role} error: ${errorMessage}`,
         { role, error: errorMessage },
@@ -940,7 +940,7 @@ export class TeamRegistry {
         this.unregister(teamId);
         logger.info(`Auto-disposed team ${teamId} after inactivity`);
       } catch (e) {
-        console.error(`[TeamRegistry] Failed to auto-dispose team ${teamId}:`, e);
+        logger.error(`[TeamRegistry] Failed to auto-dispose team ${teamId}:`, e);
       }
     }
   }
@@ -1018,7 +1018,7 @@ export async function bootPiclawTeam(
 
 export function startCompletionMonitor(team: AgentTeam): void {
   team.monitorInterval = setInterval(() => {
-    team.withLock(() => team.reclaimZombieAgents()).catch((e) => console.error('Reclaim error:', e));
+    team.withLock(() => team.reclaimZombieAgents()).catch((e) => logger.error('Reclaim error:', e));
     team.getTeamStatus().then(status => {
       if (status.isComplete && status.totalTasks > 0) {
         clearInterval(team.monitorInterval!);
@@ -1026,10 +1026,10 @@ export function startCompletionMonitor(team: AgentTeam): void {
         try {
           TeamRegistry.getInstance().resetAutoDisposeTimer(team.id);
         } catch (e) {
-          console.warn('Failed to schedule auto-dispose:', e);
+          logger.warn('Failed to schedule auto-dispose:', e);
         }
       }
-    }).catch((e) => console.error('Status error:', e));
+    }).catch((e) => logger.error('Status error:', e));
   }, 1000);
 }
 
@@ -1063,7 +1063,7 @@ async function executeTeamWait(
   try {
     await sendCompletionUpdate(team, onUpdate);
   } catch (e) {
-    console.error('Failed to send completion update:', e);
+    logger.error('Failed to send completion update:', e);
   }
 }
 
@@ -1075,7 +1075,7 @@ async function executeTeamNoWait(
   try {
     sendImmediateStartUpdate(team, onUpdate, tasks);
   } catch (e) {
-    console.error('Failed to send immediate start update:', e);
+    logger.error('Failed to send immediate start update:', e);
   }
 }
 

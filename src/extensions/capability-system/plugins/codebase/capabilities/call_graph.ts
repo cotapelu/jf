@@ -141,7 +141,7 @@ async function parseFile(cwd: string, fileRel: string): Promise<ParsedFile | nul
       try {
         worker = new Worker(workerPath, { workerData: { content } });
       } catch (e) {
-        console.error('Worker creation error:', e);
+        logger.error('Worker creation error:', e);
         reject(new Error(String(e)));
         return;
       }
@@ -159,7 +159,7 @@ async function parseFile(cwd: string, fileRel: string): Promise<ParsedFile | nul
           resolve(msg.ast);
         }
       });
-      worker.on('error', (err) => { console.error('Worker error:', err); reject(new Error(String(err))); });
+      worker.on('error', (err) => { logger.error('Worker error:', err); reject(new Error(String(err))); });
       worker.on('exit', (code) => { logger.debug(`Worker exit code: ${code} (timeout: ${!!timeout})`); if (code !== 0 && !timeout) reject(new Error(`Parser worker exited with code ${code}`)); });
     });
   } catch { return null; }

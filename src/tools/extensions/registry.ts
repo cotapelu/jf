@@ -4,6 +4,7 @@
  */
 
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
+import { logger } from "../../logger.js";
 
 /**
  * Extension interface - all extensions must implement this
@@ -75,7 +76,7 @@ export class ExtensionRegistry {
           await ext.initialize(this);
           this.initialized.add(name);
         } catch (error) {
-          console.error(`[ExtensionRegistry] Failed to initialize extension "${name}":`, error);
+          logger.error(`[ExtensionRegistry] Failed to initialize extension "${name}":`, error);
           // Continue initializing others even if one fails
         }
       }
@@ -91,7 +92,7 @@ export class ExtensionRegistry {
         try {
           await ext.dispose();
         } catch (error) {
-          console.error(`[ExtensionRegistry] Failed to dispose extension "${name}":`, error);
+          logger.error(`[ExtensionRegistry] Failed to dispose extension "${name}":`, error);
         }
       }
     }

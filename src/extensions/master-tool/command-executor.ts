@@ -19,6 +19,7 @@ import { CommandCache } from "./utils/command-cache.js";
 import { CommandValidator, getValidator } from "./utils/command-validator.js";
 // import { Text } from "@earendil-works/pi-tui"; // unused
 import { StateManager } from "./state-manager.js";
+import { logger } from "../../logger.js";
 
 export interface ExecutionContext {
   toolCallId: string;
@@ -395,13 +396,15 @@ export class CommandExecutor {
 
   private async runAfter(module: CommandModule, result: CommandResult, ctx: any): Promise<void> {
     if (module.afterExecute) {
-      try { await module.afterExecute(result, ctx); } catch (e) { console.error(`afterExecute hook failed for ${module.metadata.name}:`, e); }
+      try { await module.afterExecute(result, ctx); } catch (e) { logger.error(`afterExecute hook failed for ${module.metadata.name}:`, e); }
     }
   }
 
   private postExecuteActions(module: CommandModule, args: any, state: any, execCtx: ExecutionContext, result: CommandResult, startTime: number): void {
     if (state && state.isDirty && module.StateClass) {
-      this.stateManager.saveStateIfDirty(module.metadata.name, execCtx.ctx).catch(console.error);
+      this.stateManager
+        .saveStateIfDirty(module.metadata.name, execCtx.ctx)
+        .catch((error) => logger.error('Failed to persist command state:', error));
     }
     this.enforceOutputLimits(result, execCtx.maxOutputSize);
     if (this.enableAudit) {

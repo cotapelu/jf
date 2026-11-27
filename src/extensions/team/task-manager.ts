@@ -6,6 +6,7 @@
  */
 
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
+import { logger } from "../../logger.js";
 
 export interface TaskStatus {
   assignee: string | null;
@@ -362,7 +363,7 @@ export class TaskManager {
           isError: isError || false
         });
       } catch (e) {
-        console.warn('TaskManager update failed:', e);
+        logger.warn('TaskManager update failed:', e);
       }
     }
   }

@@ -412,6 +412,7 @@
 import { createDefaultDependencies } from './cli/dependencies.js';
 import { runCli } from './cli/run.js';
 import { guardOutputStreams } from './cli/output-guard.js';
+import { logger } from "./logger.js";
 
 guardOutputStreams();
 
@@ -420,6 +421,6 @@ runCli(process.argv.slice(2), createDefaultDependencies())
     process.exitCode = exitCode;
   })
   .catch((err: unknown) => {
-    console.error('Fatal:', err);
+    logger.error('Fatal:', err);
     process.exitCode = 1;
   });

@@ -30,7 +30,7 @@ describe('startCompletionMonitor Coverage', () => {
   it('should handle reclaimZombieAgents rejection', async () => {
     // Mock withLock to reject when invoking the callback
     const withLockSpy = vi.spyOn(team, 'withLock').mockImplementation(() => Promise.reject(new Error('lock fail')));
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
     startCompletionMonitor(team);
 
@@ -39,15 +39,15 @@ describe('startCompletionMonitor Coverage', () => {
     // Wait for promise microtasks
     await Promise.resolve();
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('Reclaim error'), expect.anything());
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Reclaim error'));
 
     withLockSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 
   it('should handle getTeamStatus rejection', async () => {
     const getStatusSpy = vi.spyOn(team, 'getTeamStatus').mockRejectedValue(new Error('status fail'));
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
     startCompletionMonitor(team);
     vi.advanceTimersByTime(1100);
@@ -55,10 +55,10 @@ describe('startCompletionMonitor Coverage', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('Status error'), expect.anything());
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Status error'));
 
     getStatusSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 
   it('should not clear interval when team not complete', async () => {
@@ -148,18 +148,18 @@ describe('startCompletionMonitor Coverage', () => {
     const resetTimerSpy = vi.spyOn(TeamRegistry.getInstance(), 'resetAutoDisposeTimer').mockImplementation(() => {
       throw new Error('reset fail');
     });
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
     startCompletionMonitor(team);
     vi.advanceTimersByTime(1100);
     await Promise.resolve();
 
-    expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to schedule auto-dispose'), expect.anything());
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to schedule auto-dispose'));
     // Interval should be cleared even if reset throws
     expect(team.monitorInterval).toBeNull();
 
     getStatusSpy.mockRestore();
     resetTimerSpy.mockRestore();
-    consoleWarnSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 });

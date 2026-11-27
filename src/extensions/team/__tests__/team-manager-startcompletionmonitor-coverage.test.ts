@@ -23,7 +23,7 @@ describe('startCompletionMonitor coverage', () => {
   });
 
   it('should log error when getTeamStatus rejects', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error');
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     // Mock getTeamStatus to reject
     vi.spyOn(team, 'getTeamStatus').mockRejectedValue(new Error('status fail'));
 
@@ -32,13 +32,13 @@ describe('startCompletionMonitor coverage', () => {
     // Advance timers to trigger interval callback
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Status error:', expect.any(Error));
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Status error'));
 
-    consoleErrorSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 
   it('should log error when withLock rejects', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error');
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     // Mock acquireLock to reject (withLock will reject)
     vi.spyOn(team as any, 'acquireLock').mockRejectedValue(new Error('lock fail'));
 
@@ -46,8 +46,8 @@ describe('startCompletionMonitor coverage', () => {
 
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Reclaim error:', expect.any(Error));
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Reclaim error'));
 
-    consoleErrorSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 });

@@ -19,7 +19,7 @@ describe('Top-level Logger (src/logger.ts)', () => {
     vi.restoreAllMocks();
   });
 
-  it('should no-op when PI_LOG_LEVEL is unset', async () => {
+  it('should keep low levels silent but always show warnings and errors', async () => {
     vi.stubEnv('PI_LOG_LEVEL', '');
     vi.stubEnv('PI_LOG_FORMAT', 'pretty');
     vi.resetModules();
@@ -31,6 +31,22 @@ describe('Top-level Logger (src/logger.ts)', () => {
     logger.trace('trace');
     logger.debug('debug');
     logger.info('info');
+    logger.warn('warn');
+    logger.error('error');
+
+    expect(stdout).not.toHaveBeenCalled();
+    expect(writtenText(stderr)).toBe('[WARN] warn\n[ERROR] error\n');
+  });
+
+  it('should silence every level when PI_LOG_LEVEL is off', async () => {
+    vi.stubEnv('PI_LOG_LEVEL', 'off');
+    vi.stubEnv('PI_LOG_FORMAT', 'pretty');
+    vi.resetModules();
+
+    const { logger } = await import('./logger.js');
+
+    const { stdout, stderr } = captureWrites();
+
     logger.warn('warn');
     logger.error('error');
 

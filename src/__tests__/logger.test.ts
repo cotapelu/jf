@@ -20,7 +20,7 @@ describe('logger module', () => {
     delete process.env.PI_LOG_FORMAT;
   });
 
-  it('should set loggers to noop when PI_LOG_LEVEL is unset', async () => {
+  it('should default to the warn level when PI_LOG_LEVEL is unset', async () => {
     delete process.env.PI_LOG_LEVEL;
     vi.resetModules();
     const { logger } = await import('../logger.js');
@@ -31,10 +31,10 @@ describe('logger module', () => {
     logger.error('err');
 
     expect(stdout).not.toHaveBeenCalled();
-    expect(stderr).not.toHaveBeenCalled();
+    expect(writtenText(stderr)).toBe('[ERROR] err\n');
   });
 
-  it('should enable only exact log level', async () => {
+  it('should enable the configured level and every more severe level', async () => {
     process.env.PI_LOG_LEVEL = 'warn';
     vi.resetModules();
     const { logger } = await import('../logger.js');

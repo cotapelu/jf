@@ -16,6 +16,7 @@ import type { ToolDefinition, ExtensionAPI, ExtensionContext, AgentToolResult } 
 import { Text } from "@earendil-works/pi-tui";
 import { Mutex } from "../utils/mutex.js";
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+import { logger } from "../../logger.js";
 // import { getAgentDir } from "@earendil-works/pi-coding-agent"; // unused
 
 const CONFIG_DIR_NAME = ".piclaw";
@@ -166,7 +167,7 @@ async function loadTodoFromFile(cwd: string): Promise<TodoFile | null> {
     if (parsed.version !== 1) return null;
     return { phases: parsed.phases, nextTaskId: parsed.nextTaskId, nextPhaseId: parsed.nextPhaseId };
   } catch (e) {
-    console.error("Load todos failed:", e);
+    logger.error("Load todos failed:", e);
     return null;
   }
 }

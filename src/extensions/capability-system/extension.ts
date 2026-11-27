@@ -110,9 +110,9 @@ export default async function capabilitySystemExtension(api: any): Promise<any> 
   try {
     const stats = await loader.loadAll();
     logger.info(`${stats.totalPlugins} plugins, ${stats.totalCapabilities} capabilities`);
-    if (stats.errors.length) console.warn(stats.errors);
+    if (stats.errors.length) logger.warn('Plugin loading reported errors:', stats.errors);
   } catch (err) {
-    console.error("[CapabilitySystem] Plugin loading failed:", err);
+    logger.error("[CapabilitySystem] Plugin loading failed:", err);
     throw err;
   }
 
@@ -325,7 +325,7 @@ function createRenderResultFunction(registry: any): ToolDefinition['renderResult
 
     if (cap?.renderResult) {
       try { return cap.renderResult(result, options, theme); } catch (e) {
-        console.error('Capability renderer error:', e);
+        logger.error('Capability renderer error:', e);
       }
     }
 

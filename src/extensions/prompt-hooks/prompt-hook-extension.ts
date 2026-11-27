@@ -18,7 +18,7 @@ const logger = createLogger('PromptHook');
  * Main extension factory
  */
 export default function(pi: ExtensionAPI) {
-  logger.log('Extension loaded');
+  logger.info('Extension loaded');
 
   // Command: /goal - reads GOAL.md from project root
   pi.registerCommand('goal', {

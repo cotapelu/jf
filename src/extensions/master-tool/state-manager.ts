@@ -13,6 +13,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Mutex } from "./utils/mutex.js";
+import { logger } from "../../logger.js";
 // import { withFileMutationQueue } from "@earendil-works/pi-coding-agent"; // unused
 // import { join } from "path"; // unused
 
@@ -114,7 +115,7 @@ export class StateManager {
           return true;
         }
       } catch (error) {
-        console.error(`[StateManager] Failed to load state for ${commandName}:`, error);
+        logger.error(`[StateManager] Failed to load state for ${commandName}:`, error);
       }
     }
 
@@ -139,7 +140,7 @@ export class StateManager {
 
       state.isDirty = false;
     } catch (error) {
-      console.error(`[StateManager] Failed to save state for ${commandName}:`, error);
+      logger.error(`[StateManager] Failed to save state for ${commandName}:`, error);
     }
   }
 
@@ -189,7 +190,7 @@ export class StateManager {
     const ctxStates = this.states.get(ctx);
     if (ctxStates) {
       // Save all dirty trước khi clear
-      this.saveAllDirty(ctx).catch(console.error);
+      this.saveAllDirty(ctx).catch((error) => logger.error('[StateManager] Failed to save state:', error));
       ctxStates.clear();
     }
   }

@@ -1628,3 +1628,20 @@ The dependency backlog is closed for the SDK family, so the trajectory moves to 
 ### Anticipated Debt
 - The SDK is consumed through its public entry points plus two behaviours that are only *documented* by convention (session file naming, per-project directory encoding). The new test mitigates the directory encoding; the file naming is still asserted only through the CLI's own round trip.
 - `^1.7.0` will silently admit 1.8.x on the next `npm install`; the "resolved version must be printed and diffed" rule is now part of the upgrade procedure.
+
+## Cycle 152 - Structured Logging And Console Migration (2026-11-27)
+
+### Progress
+- **One logging contract**: a shared structured logger with severity filtering, pretty and JSON output and component tags now backs every diagnostic in the project.
+- **Enforcement**: Gate 1 rejects any direct `console.*` call in production sources, and a unit test enforces the same rule, so the migration cannot regress.
+- **Channel hygiene**: stdout carries only intentional user-facing output; every diagnostic goes to stderr, keeping `jf --mode json` machine-readable.
+
+### Trajectory Adjustment
+Logging is now consistent, so the trajectory moves to **structural debt**:
+1. P2 — refactor the oversized `AgentTeam` class in `src/extensions/team/team-manager.ts`: it still carries the largest function-length violation in the repository.
+2. P2 — enable the ESLint `complexity` rule (currently commented out) once the remaining high-complexity functions are split.
+3. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The default log level is `warn`; the 18 former `info`/`debug` diagnostics are now opt-in. They remain available through `PI_LOG_LEVEL=info`, but operators who relied on the old unconditional output must set the variable.
+- `logger.log` (stdout) is currently unused in production code; keeping it in the API means the stdout/stderr split can be misused again. A follow-up could remove it or rename it to `stdout` to make the intent explicit.

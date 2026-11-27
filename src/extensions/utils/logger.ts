@@ -1,30 +1,25 @@
 #!/usr/bin/env node
 
 /**
- * Simple Logger for Extensions
+ * Logger for extensions.
  *
- * Lightweight wrapper around stdout/stderr, no external logging dependency.
+ * Thin wrapper around the shared structured logger (`src/logger.ts`).
  *
  * Channel contract:
  * - `log` writes to stdout and is reserved for intentional user-facing output.
- * - `info`, `debug`, `warn`, `error` and `stderr` write to stderr, so machine-readable
- *   stdout (for example `jf --mode json`) is never polluted by diagnostics.
+ * - `info`, `debug`, `warn`, `error` and `fatal` write to stderr through the
+ *   shared logger, so machine-readable stdout (for example `jf --mode json`)
+ *   is never polluted by diagnostics.
+ * - `stderr` writes an unlevelled informational line to stderr.
  */
 
 import { format } from "node:util";
+import { createLogger as createCoreLogger, type Logger as CoreLogger } from "../../logger.js";
 
-interface Logger {
-  log: (...args: any[]) => void;
-  error: (...args: any[]) => void;
-  warn: (...args: any[]) => void;
-  info: (...args: any[]) => void;
-  debug: (...args: any[]) => void;
+export interface Logger extends CoreLogger {
+  log: (...args: unknown[]) => void;
   /** Informational output that must not pollute stdout (e.g. machine-readable streams). */
-  stderr: (...args: any[]) => void;
-}
-
-function render(prefix: string, args: any[]): string {
-  return `${prefix}${format(...args)}\n`;
+  stderr: (...args: unknown[]) => void;
 }
 
 /**
@@ -32,16 +27,12 @@ function render(prefix: string, args: any[]): string {
  * Can prefix messages with a tag for easier filtering.
  */
 export function createLogger(tag?: string): Logger {
+  const core = createCoreLogger(tag);
   const prefix = tag ? `[${tag}] ` : "";
-  const writeOut = (...args: any[]) => process.stdout.write(render(prefix, args));
-  const writeErr = (...args: any[]) => process.stderr.write(render(prefix, args));
   return {
-    log: writeOut,
-    error: writeErr,
-    warn: writeErr,
-    info: writeErr,
-    debug: writeErr,
-    stderr: writeErr,
+    ...core,
+    log: (...args: unknown[]) => process.stdout.write(`${prefix}${format(...args)}\n`),
+    stderr: (...args: unknown[]) => process.stderr.write(`${prefix}${format(...args)}\n`),
   };
 }
 

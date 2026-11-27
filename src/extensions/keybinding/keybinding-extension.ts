@@ -23,6 +23,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { existsSync, readFileSync } from "fs";
 import { join, dirname } from "path";
 import { homedir } from "os";
+import { logger } from "../../logger.js";
 
 const AGENT_DIR = getAgentDir();
 const CONFIG_DIR_NAME = dirname(AGENT_DIR).split(/[/\\]/).pop() || ".pi";
@@ -37,7 +38,7 @@ function loadKeybindings(): Record<string, string> {
     const config = JSON.parse(content);
     return config.keybindings || {};
   } catch (e) {
-    console.error("[KeybindingExtension] Failed to load config:", e);
+    logger.error("[KeybindingExtension] Failed to load config:", e);
     return {};
   }
 }

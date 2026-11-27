@@ -1,56 +1,98 @@
 import { format } from "node:util";
 
-const logLevel = process.env.PI_LOG_LEVEL as 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal' | undefined;
-const logFormat = process.env.PI_LOG_FORMAT as 'pretty' | 'json' | undefined;
+/**
+ * Shared structured logger.
+ *
+ * Contract:
+ * - Every diagnostic channel writes to **stderr**, so machine-readable stdout
+ *   (for example `jf --mode json`) is never polluted.
+ * - `PI_LOG_LEVEL` selects the minimum severity that is emitted. A level also
+ *   enables every more severe level (`PI_LOG_LEVEL=info` shows info, warn,
+ *   error and fatal). The default is `warn`, so failures are always visible.
+ * - `PI_LOG_LEVEL=off` (or `none`/`silent`) silences the logger completely.
+ * - `PI_LOG_FORMAT=json` switches the output to one JSON object per line with
+ *   `timestamp`, `level`, `message`, an optional `tag` and an optional `meta`
+ *   array; the default is the human readable `[LEVEL] message` format.
+ */
 
-const enabledLevels = logLevel ? new Set([logLevel]) : null;
+export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
 
-
-function isEnabled(level: string): boolean {
-  if (!enabledLevels) return false;
-  return enabledLevels.has(level as any);
+export interface Logger {
+  trace: (...args: unknown[]) => void;
+  debug: (...args: unknown[]) => void;
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
+  fatal: (...args: unknown[]) => void;
 }
 
-function makePrettyLogger(level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal') {
-  return (...args: any[]) => {
-    if (isEnabled(level)) {
-      process.stderr.write(`[${level.toUpperCase()}] ${format(...args)}\n`);
-    }
-  };
-}
-
-function makeJsonLogger(level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal') {
-  return (...args: any[]) => {
-    if (isEnabled(level)) {
-      const msg = args.length > 0 ? args[0] : undefined;
-      const rest = args.slice(1);
-      const entry: any = {
-        timestamp: new Date().toISOString(),
-        level: level,
-        message: msg,
-        ...(rest.length > 0 ? { meta: rest } : {}),
-      };
-      process.stderr.write(`${JSON.stringify(entry)}\n`);
-    }
-  };
-}
-
-const noop = () => {};
-
-const createLogger =
-  logFormat === 'json'
-    ? (level: string) => makeJsonLogger(level as any)
-    : (level: string) => makePrettyLogger(level as any);
-
-const logger = {
-  trace: logLevel ? createLogger('trace') : noop,
-  debug: logLevel ? createLogger('debug') : noop,
-  info: logLevel ? createLogger('info') : noop,
-  warn: logLevel ? createLogger('warn') : noop,
-  error: logLevel ? createLogger('error') : noop,
-  fatal: logLevel ? createLogger('fatal') : noop,
+const SEVERITY: Record<LogLevel, number> = {
+  trace: 10,
+  debug: 20,
+  info: 30,
+  warn: 40,
+  error: 50,
+  fatal: 60,
 };
 
-export { logger };
+const DEFAULT_LEVEL: LogLevel = "warn";
+const SILENT_LEVELS = new Set(["off", "none", "silent", "disabled"]);
 
+/** Resolve the configured minimum severity, or `null` when logging is disabled. */
+function configuredLevel(): LogLevel | null {
+  const raw = (process.env.PI_LOG_LEVEL ?? "").trim().toLowerCase();
+  if (!raw) return DEFAULT_LEVEL;
+  if (SILENT_LEVELS.has(raw)) return null;
+  return raw in SEVERITY ? (raw as LogLevel) : DEFAULT_LEVEL;
+}
 
+function isEnabled(level: LogLevel): boolean {
+  const configured = configuredLevel();
+  if (!configured) return false;
+  return SEVERITY[level] >= SEVERITY[configured];
+}
+
+function isJsonFormat(): boolean {
+  return (process.env.PI_LOG_FORMAT ?? "").trim().toLowerCase() === "json";
+}
+
+function buildJsonEntry(level: LogLevel, tag: string | undefined, args: unknown[]): string {
+  const [first, ...rest] = args;
+  const message = typeof first === "string" || first === undefined ? first : format(first);
+  const entry: Record<string, unknown> = {
+    timestamp: new Date().toISOString(),
+    level,
+    message,
+  };
+  if (tag) entry.tag = tag;
+  if (rest.length > 0) entry.meta = rest;
+  return JSON.stringify(entry);
+}
+
+function buildPrettyLine(level: LogLevel, tag: string | undefined, args: unknown[]): string {
+  const prefix = tag ? `[${tag}] ` : "";
+  return `${prefix}[${level.toUpperCase()}] ${format(...args)}\n`;
+}
+
+function write(level: LogLevel, tag: string | undefined, args: unknown[]): void {
+  if (!isEnabled(level)) return;
+  const line = isJsonFormat()
+    ? `${buildJsonEntry(level, tag, args)}\n`
+    : buildPrettyLine(level, tag, args);
+  process.stderr.write(line);
+}
+
+/** Create a logger, optionally tagged with the component that emits the message. */
+export function createLogger(tag?: string): Logger {
+  return {
+    trace: (...args: unknown[]) => write("trace", tag, args),
+    debug: (...args: unknown[]) => write("debug", tag, args),
+    info: (...args: unknown[]) => write("info", tag, args),
+    warn: (...args: unknown[]) => write("warn", tag, args),
+    error: (...args: unknown[]) => write("error", tag, args),
+    fatal: (...args: unknown[]) => write("fatal", tag, args),
+  };
+}
+
+/** Default, untagged logger instance. */
+export const logger = createLogger();

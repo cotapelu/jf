@@ -97,19 +97,21 @@ describe('CommandRegistry', () => {
     });
 
     it('should log loaded command count to stderr', async () => {
+      vi.stubEnv('PI_LOG_LEVEL', 'info');
       const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
       readdir.mockResolvedValue([]);
       await registry.initialize();
       expect(writeSpy).toHaveBeenCalledWith(expect.stringMatching(/Loaded/));
       writeSpy.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('should handle scan errors gracefully and warn', async () => {
       readdir.mockRejectedValue(new Error('scan error'));
-      const warnSpy = vi.spyOn(console, 'warn');
+      const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
       await registry.initialize();
-      expect(warnSpy).toHaveBeenCalled();
-      warnSpy.mockRestore();
+      expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('[WARN]'));
+      writeSpy.mockRestore();
     });
 
     it('should register custom commands when provided', async () => {

@@ -20,6 +20,7 @@ import { getCapabilityRegistry } from "./registry.js";
 import { MANIFEST_FILENAME } from "./types.js";
 import { generateCapabilityGuidelines, extractMinimalParams } from "./guideline-generator.js";
 import { resolveRuntimeModulePath } from "../runtime-module.js";
+import { logger } from "../../logger.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -351,10 +352,10 @@ export class PluginLoader {
     const manifestPath = join(pluginPath, MANIFEST_FILENAME);
     if (existsSync(manifestPath)) {
       await this.loadPlugin(pluginFolder).catch(err => {
-        console.error(`[PluginLoader] Delayed load failed for ${pluginFolder}:`, err);
+        logger.error(`[PluginLoader] Delayed load failed for ${pluginFolder}:`, err);
       });
     } else {
-      console.warn(`[PluginLoader] Manifest not found for ${pluginFolder} after delay, skipping`);
+      logger.warn(`[PluginLoader] Manifest not found for ${pluginFolder} after delay, skipping`);
     }
   }
 
@@ -436,7 +437,7 @@ export class PluginLoader {
     const timer = setTimeout(() => {
       this.reloadTimers.delete(pluginId);
       if (this.loadedPlugins.has(pluginId)) {
-        this.loadPlugin(pluginId).catch(err => console.error(`[PluginLoader] Reload failed for ${pluginId}:`, err));
+        this.loadPlugin(pluginId).catch(err => logger.error(`[PluginLoader] Reload failed for ${pluginId}:`, err));
       }
     }, 200); // 200ms debounce
 

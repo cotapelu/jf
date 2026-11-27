@@ -98,7 +98,7 @@ export default async function extensionsAggregator(api: import("@earendil-works/
     registerMasterTool(api);
     logger.info('Registered master-tool extension');
   } catch (err) {
-    console.error('[Extensions] Failed to register master-tool:', err);
+    logger.error('[Extensions] Failed to register master-tool:', err);
   }
 
   // Return an empty object to satisfy extension discovery requirements

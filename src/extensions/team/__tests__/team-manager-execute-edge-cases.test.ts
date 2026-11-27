@@ -24,15 +24,15 @@ describe('AgentTeam executeTeamTasks edge cases', () => {
     const badOnUpdate = vi.fn(() => { throw new Error('update fail'); });
     const initSpy = vi.spyOn(team, 'initialize').mockResolvedValue(undefined);
     const startSpy = vi.spyOn(team, 'startAgentLoops').mockImplementation(() => {});
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 
     // With error handling, executeTeamTasks should not reject
     await expect(executeTeamTasks(team, ['t1'], badOnUpdate, { wait: false })).resolves.toBe(team);
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to send immediate start update:', expect.any(Error));
+    expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to send immediate start update'));
 
     initSpy.mockRestore();
     startSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
+    writeSpy.mockRestore();
   });
 
   it('should handle initialize throwing', async () => {

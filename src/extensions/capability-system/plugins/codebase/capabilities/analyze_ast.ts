@@ -315,7 +315,7 @@ export async function execute(params: { file: string }, ctx: any): Promise<any> 
     const { result, summary } = await executeInternal(filePath, params.file, language);
     return { content: [{ type: "text" as const, text: summary }], details: result, isError: false };
   } catch (err: any) {
-    console.error('analyze_ast execute error:', err);
+    logger.error('analyze_ast execute error:', err);
     return { content: [{ type: "text" as const, text: `Parse error: ${err.message}` }], isError: true, details: { file: params.file, error: err.message } };
   }
 }

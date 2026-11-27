@@ -13,6 +13,7 @@ import { createSessionTool, initializeSessionTool, resetSessionTool as resetSess
 import { createMultiAgentTool } from './multi-agent/index.js';
 import { skillTool } from './skills/index.js';
 import { registerAllBuiltinTools } from './builtin-tools.js';
+import { logger } from "../logger.js";
 
 // Re-export tools for convenience
 export { getTimeTool } from './time/index.js';
@@ -59,7 +60,7 @@ const VALID_TOOL_NAME = /^[A-Za-z0-9_-]+$/;
  */
 export function warnOnInvalidToolNames(tools: ToolDefinition[]): void {
 	for (const tool of tools.filter((t) => !VALID_TOOL_NAME.test(t.name))) {
-		console.warn(
+		logger.warn(
 			`[JF] Tool name "${tool.name}" is invalid for OpenAI-compatible providers (allowed: a-z, A-Z, 0-9, _, -)`,
 		);
 	}

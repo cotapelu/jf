@@ -494,18 +494,11 @@ async function launchInteractiveMode(runtime: AgentSessionRuntime): Promise<void
 **Goal**: Replace `console.*` with proper logger
 
 **Tasks**:
-- [ ] Add `pino` or `winston` dependency
-- [ ] Create `src/logger.ts`:
-  ```typescript
-  import pino from 'pino';
-  export const logger = pino({
-    level: process.env.LOG_LEVEL || 'info',
-    transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty' }
-  });
-  ```
-- [ ] Replace all `console.log`, `console.warn`, `console.error` with `logger.*`
-- [ ] Add structured data: `logger.info({ extensions: count }, 'Loaded')`
-- [ ] Set up log rotation (future)
+- [x] Add a logging dependency — **not needed**: a dependency-free structured logger was implemented instead (no new supply-chain risk, no pino/winston overhead)
+- [x] Create `src/logger.ts` — done in Cycle 152: severity filter (`PI_LOG_LEVEL`), pretty/JSON output (`PI_LOG_FORMAT`), tagged instances, default level `warn`
+- [x] Replace all `console.log`, `console.warn`, `console.error` with `logger.*` — done in Cycle 152 (43 call sites in 18 files); Gate 1 now rejects any `console.*` in production sources
+- [x] Add structured data: `logger.info({ extensions: count }, 'Loaded')` — supported through the `meta` array in JSON mode (`logger.info('Loaded', { extensions: count })`)
+- [ ] Set up log rotation (future — the CLI writes to the process stderr, rotation belongs to the supervisor)
 
 **Verification**:
 - JSON logs in production mode
@@ -797,6 +790,7 @@ This is **16-20 hours** of focused work. Suggestions:
 - **Cycle 149** (2026-11-27): Replaced the stub gates with real checks — integration/contract/chaos gates execute the built CLI as a subprocess, plus new license, config, observability, performance and concurrent-load gates; the six remaining gates carry explicit dated N/A justifications (+21 tests, 1445 total).
 - **Cycle 150** (2026-11-27): Session CLI parity — `jf session create/switch/rename/tag` now work against the SDK session format (persistent tags, latest-name semantics, atomic file creation), and `session list|info` display the new metadata (+13 tests, 1458 total).
 - **Cycle 151** (2026-11-27): Pi SDK 1.5.0 → 1.7.0 (the published tarballs were diffed first: `session-manager`, `cli/args` and the package exports are unchanged for the APIs the CLI uses; 0 vulnerabilities) plus `src/tests/sdk-session-layout.test.ts` pinning the CLI's session directory encoding to the SDK's (+3 tests, 1461 total).
+- **Cycle 152** (2026-11-27): Structured logging — `src/logger.ts` became the shared core (severity filter, pretty/JSON, tags), all 43 remaining `console.*` call sites were migrated, stdout pollution from the prompt-hook extension was removed and Gate 1 now rejects any `console.*` in production sources (+4 tests, 1465 total).
 
 ## 🔜 NEXT HIGH-IMPACT TASKS
 
