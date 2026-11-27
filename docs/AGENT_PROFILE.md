@@ -646,3 +646,24 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Auto-continue & Git Status Function Compliance:** Refactored `auto-continue.ts` command handler and `git/status.ts` execute into small helpers. All tests pass (1342), lint and TypeScript clean.
 - **Next:** Tackle `team-manager.ts` (1098 lines) in a dedicated pass.
 
+## Cycle 143 Weakness Updates (2026-11-27)
+
+### Dependency Update Fragility
+- **Severity:** MEDIUM
+- **Failure mode:** Updating the TypeScript-ESLint family in one explicit install produced npm `ERESOLVE` because the installed peer set remained at 8.63.0.
+- **Resolution:** Update the semantic family with targeted `npm update`, then install the patched Vitest pair explicitly. Never use `--force` or `--legacy-peer-deps` to bypass peer conflicts.
+- **Verified result:** Audit moved from 14 moderate vulnerabilities to 0 with 1342/1342 tests passing.
+
+### Quality-Gate Infrastructure Drift
+- **Severity:** HIGH
+- **Issue:** `make all-gates` is not executable: literal `\\n\\t` sequences corrupt the `all-gates` dependency list, `secrets-scan`, and `compliance-check` recipes.
+- **Missing artifacts:** `docs/COMPLIANCE.md`, `docs/SYSTEM_AUDIT_TEMPLATE.md`, `docs/TESTING_PIPELINE.md`, `docs/EDGE_CASES.md`, `docs/SIGN_OFF_CHECKLIST.md`, and `docs/GOAL_REFERENCE.md` are referenced but absent.
+- **Impact:** The documented production gate can stop before security/compliance checks, so a green local run can give false assurance.
+- **Plan:** Repair Makefile syntax first, add narrowly scoped project-applicable documents second, and verify with `make -n` plus the real gate targets.
+
+### Release Artifact Hygiene
+- **Severity:** MEDIUM
+- **Issue:** `npm pack --dry-run` reports 1004 files, including tests, source maps, backup files, and many `evo-test-*` fixture directories.
+- **Impact:** Unnecessary package size and accidental disclosure of internal development artifacts.
+- **Plan:** Add an explicit `files` allowlist and verify the tarball contents before release.
+

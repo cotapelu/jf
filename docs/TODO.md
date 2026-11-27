@@ -788,3 +788,12 @@ This is **16-20 hours** of focused work. Suggestions:
 ## ✅ COMPLETED IMPROVEMENTS
 
 - **Cycle 37** (2026-07-16): Workspace coverage expansion - added 13 tests covering SharedWorkspace and AgentWorkspace, achieved ~100% module coverage, improved global function coverage to 93.19%.
+- **Cycle 143** (2026-11-27): Updated Vitest/coverage, ESLint, TypeScript-ESLint, and Rimraf; `npm audit` improved from 14 moderate vulnerabilities to 0 with all 1342 tests passing.
+
+## 🔜 NEXT HIGH-IMPACT TASKS
+
+- [ ] **P1 — Quality gates:** Repair malformed `secrets-scan`, `compliance-check`, and `all-gates` recipes in `Makefile`; include `security-scan` in the `quality` target.
+- [ ] **P1 — Required operational docs:** Add project-applicable `COMPLIANCE.md`, `SYSTEM_AUDIT_TEMPLATE.md`, `TESTING_PIPELINE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, and `GOAL_REFERENCE.md` referenced by `AUTO-CONTINUE.md` and `Makefile`.
+- [ ] **P1 — Coverage enforcement:** Raise the Vitest global branch threshold from 60% to the GOAL-required 80% (current measured branch coverage: 86.35%).
+- [ ] **P2 — Package hygiene:** Add a `files` allowlist so the npm tarball excludes tests, source maps, backup files, and `evo-test-*` fixtures; current dry-run contains 1004 files.
+- [ ] **P2 — Dependency batch:** Review Pi SDK 1.5.0 → 1.6.1 in isolation; defer limiter/LRU majors and TypeScript 7 until dedicated migration batches.

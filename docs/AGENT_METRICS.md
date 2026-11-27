@@ -5654,3 +5654,24 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Status**: ✅ Success
 - **Changes**: Extracted disable/enable/set-timeout/toggle helpers in auto-continue.ts; extracted parseBranch/processEntries in git/status.ts.
 - **Verification**: TypeScript clean, lint clean, git-status tests 13/13 pass.
+
+---
+
+## Cycle 143 - Security Dev-Dependency Patch Batch - 2026-11-27 13:43 UTC
+- **Type**: U (Upgrade) + S (Security)
+- **Priority**: HIGH
+- **Duration**: ~40 minutes
+- **Status**: ✅ Success
+- **Test Delta**: 0 tests (total 1342 passing across 137 files)
+- **Coverage Delta**: Statements 93.29% (unchanged), Branches 86.35% (unchanged), Functions 92.27% (unchanged), Lines 94.58% (unchanged)
+- **Performance**: Not applicable; runtime dependencies and production code were unchanged.
+- **Security**: `npm audit` improved from 14 moderate vulnerabilities to **0 vulnerabilities**.
+- **Changes**:
+  - Vitest and `@vitest/coverage-v8`: 4.1.10 → 4.1.12 (resolves GHSA-82fw-gwwq-j7x9 and GHSA-qxg6-89mg-rqv8).
+  - ESLint: 10.6.0 → 10.15.0 and TypeScript-ESLint family: 8.63.0 → 8.74.0 in the lockfile (resolves minimatch advisories).
+  - Rimraf: 6.1.3 → 6.1.4 (resolves glob advisory).
+  - Runtime package versions were deliberately unchanged; Pi SDK minors and limiter/LRU majors remain separate risk batches.
+- **Verification**: `npm audit --audit-level=moderate` found 0 vulnerabilities; lint passed; typecheck passed; 1342/1342 tests passed with coverage above 80% on every metric; production build passed; `dist/main.js` exported `main()`; `npm pack --dry-run` passed.
+- **Notes**: The first explicit multi-package install failed with npm `ERESOLVE`; no force/legacy-peer workaround was used. A targeted `npm update` resolved the TypeScript-ESLint family, followed by an explicit Vitest patch install. The pre-existing generated model file was backed up and restored byte-for-byte after build.
+- **System Audit**: Dependency-only change; business logic, concurrency, database, caching, and runtime scalability were unaffected. Security and failure-mode dimensions passed for this batch. Overall project audit remains open because malformed Makefile gates and missing required operational documents were discovered.
+- **Next**: Repair the 27-gate Makefile, add the required compliance/audit/testing documents, and tighten package contents before the next release.
