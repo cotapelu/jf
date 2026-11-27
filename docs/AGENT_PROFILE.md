@@ -856,3 +856,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** `logger.log('Extension loaded')` wrote to stdout from an extension, which would have corrupted `jf --mode json` output.
 - **Resolution:** the call became `logger.info(...)` (stderr); `logger.log` has no remaining production call site, so stdout only carries intentional user-facing output.
 - **Rule for future changes:** `logger.log` must stay unused in production code; machine-readable output owns stdout.
+
+## Cycle 153 Weakness Updates (2026-11-27)
+
+### The Auto-Continue Hook Had No Tests And One 93-Line Function
+- **Severity:** HIGH (resolved in Cycle 153)
+- **Failure mode:** `src/extensions/hooks/auto-continue.ts` contained a single 93-line factory that owned the reminder loading, the project-root lookup, the state machine, the timer and the wiring. The hook drives the autonomous loop, and any edit to it could silently stop the auto-continue or fire it twice.
+- **Resolution:** characterization tests were written first (10 tests), then the logic was split into a controller and a reminder module; the factory is now 24 lines and the hook has 31 tests.
+- **Rule for future changes:** a hook without tests is not safe to modify — write the characterization tests first, then refactor.
+
+### The Reminder Lookup Could Throw And Break The Idle Callback
+- **Severity:** MEDIUM (resolved in Cycle 153)
+- **Failure mode:** `loadReminderMessage()` caught read errors, but `findProjectRoot()` was called inside the same `try` block, so an unreadable project directory surfaced as an error inside the timer callback.
+- **Resolution:** `resolveIdleMessage()` owns the whole lookup and always returns a message; the timer callback can no longer throw.
+- **Rule for future changes:** anything reachable from a timer callback must be total — it returns a fallback instead of throwing.
+
+### Untested Timeout Semantics
+- **Severity:** LOW (resolved in Cycle 153)
+- **Failure mode:** `/gnpi 45` only configures the delay and does **not** enable the hook, which was easy to misread as "enable with a 45 second timeout".
+- **Resolution:** the behaviour is pinned by a test and documented in the command description.
+- **Rule for future changes:** command semantics that surprise users belong in a test, not only in the implementation.

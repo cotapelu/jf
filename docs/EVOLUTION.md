@@ -1645,3 +1645,21 @@ Logging is now consistent, so the trajectory moves to **structural debt**:
 ### Anticipated Debt
 - The default log level is `warn`; the 18 former `info`/`debug` diagnostics are now opt-in. They remain available through `PI_LOG_LEVEL=info`, but operators who relied on the old unconditional output must set the variable.
 - `logger.log` (stdout) is currently unused in production code; keeping it in the API means the stdout/stderr split can be misused again. A follow-up could remove it or rename it to `stdout` to make the intent explicit.
+
+## Cycle 153 - Auto-Continue Hook Refactor (2026-11-27)
+
+### Progress
+- **Testability first**: the auto-continue hook, which drives the autonomous loop, now has 31 tests (10 characterization, 14 controller, 7 reminder).
+- **Structure**: the 93-line factory became a 24-line wiring layer plus two focused modules (`auto-continue-controller.ts`, `auto-continue-reminder.ts`); no function in `src/extensions/hooks` exceeds 20 lines and none exceeds complexity 10.
+- **Resilience**: the reminder lookup is now total, so a failing filesystem read can no longer break the idle callback.
+
+### Trajectory Adjustment
+The hook that drives this loop is now covered and decomposed, so the trajectory stays on **structural debt**, moving down the size ranking:
+1. P2 — `src/tools/multi-agent/router.ts` (70-line factory plus a 60-line `execute`).
+2. P2 — `src/extensions/prompt-hooks/prompt-hook-extension.ts` (63-line factory).
+3. P2 — `src/project-profile.ts` (62-line `detectDeployment`, 61-line `generateMarkdown`).
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The repo still contains 155 functions above the 20-line limit and 33 functions above complexity 10; the campaign proceeds file by file, each with characterization tests first.
+- `parseAutoContinueCommand` interprets `"0.5"` and negative values as a toggle, because the parser only accepts whole seconds — a fractional timeout is silently ignored rather than rejected.
