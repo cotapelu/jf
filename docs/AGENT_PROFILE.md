@@ -781,3 +781,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Severity:** MEDIUM (resolved)
 - **Issue:** 28 `console.log`/`console.debug` calls in production sources.
 - **Resolution:** 0 remaining; the source-hygiene gate and the new test suite prevent regressions. 41 `console.error`/`console.warn` calls remain — they already target stderr, but they still bypass the structured logger and are the next cleanup batch.
+
+## Cycle 149 Weakness Updates (2026-11-27)
+
+### Stub Gates Produced False Assurance
+- **Severity:** HIGH (resolved in Cycle 149)
+- **Failure mode:** 14 of the 27 gates printed "not yet implemented – skipping" and exited 0, so a green `make all-gates` proved nothing about licenses, configuration, observability, the CLI contract, performance, load behaviour or failure modes.
+- **Resolution:** eight gates now run real checks against the built artifact or the repository, and the remaining six print an explicit dated N/A justification with a revisit trigger.
+- **Rule for future changes:** a gate that cannot fail is not a gate. Any future stub must carry a dated justification and a revisit trigger, otherwise the audit records it as a false-assurance finding.
+
+### The CLI Contract Was Only Covered In-Process
+- **Severity:** MEDIUM (resolved in Cycle 149)
+- **Failure mode:** the CLI was tested through injected dependencies, so exit codes, stdout/stderr separation and startup behaviour of the *published* artifact were unverified.
+- **Resolution:** Gates 9, 10, 17 and 21 execute `dist/cli.js` as a subprocess; the contract, the startup budget and five fault-injection scenarios are asserted against the real binary.
+- **Rule for future changes:** any user-visible CLI change needs a subprocess-level check, not only an in-process unit test.
+
+### Shared-State Behaviour Was Unverified Under Concurrency
+- **Severity:** MEDIUM (resolved in Cycle 149)
+- **Failure mode:** the session registry is shared mutable state, but no gate proved that concurrent registrations cannot lose updates or duplicate ids.
+- **Resolution:** Gate 18 runs 500 concurrent registrations/updates/reads and fails on inconsistency.
+- **Rule for future changes:** every shared registry needs a concurrency assertion in the gate pipeline.

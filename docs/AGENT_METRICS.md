@@ -5812,3 +5812,31 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); Gate 1 reports 0 console output calls; `npm run lint` clean; `npm run typecheck` clean; 1424/1424 tests pass; coverage 92.54/85.60/92.15/93.65; `npm audit --audit-level=high` → 0 vulnerabilities; `node dist/cli.js --help` → 18 stdout lines, **0 bytes on stderr**; `--version` → stdout only; `--bogus` → exit 1 with the error on stderr; `jf session list | head -3` → exit 0 with **0 bytes on stderr** (previously an EPIPE crash).
 - **System Audit (10 dimensions)**: Business logic — only output routing changed; no business rule was altered. E2E — argv → dispatch → stdout/stderr verified for help, version, error and session-list paths. Concurrency — the guard registers one listener per stream, no shared state. DB — N/A. Cache — N/A. Idempotency — output routing is deterministic. Failure scenarios — broken pipe, unknown flag, and closed stdout are handled with stable exit codes. Security — no data is written to stdout that was previously hidden; diagnostics stay on stderr. Scalability — no measurable impact. Observability — every diagnostic now has a stable channel; the structured logger can be enabled without polluting stdout.
 - **Next**: Implement or date-justify the stub gates (integration/contract, license-scan, performance-sanity, load/stress, endurance, spike, chaos, circuit-breaker, retry-backoff, observability, config-validation), then the session CLI parity and the isolated Pi SDK 1.6.1 dependency batch.
+
+---
+
+## Cycle 149 - Stub Gates Replaced With Real Checks - 2026-11-27 17:30 UTC
+- **Type**: F (Feature) + D (Documentation)
+- **Priority**: HIGH
+- **Duration**: ~75 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +21 tests (1445 passing across 145 files, up from 1424)
+- **Coverage Delta**: Statements 92.54% → 92.40% (-0.14), Branches 85.60% → 84.83% (-0.77), Functions 92.15% → 92.40% (+0.25), Lines 93.65% → 93.43% (-0.22) — the new release tooling is measured and all metrics remain ≥80%
+- **Performance**: CLI startup measured at 1.13–1.62 s per invocation; the performance gate enforces a 2000 ms budget. The stress check performs 500 concurrent registry operations in ~7 ms.
+- **Root Causes Fixed**:
+  - **14 of the 27 gates were stubs** that printed "not yet implemented – skipping" and always exited 0, so `make all-gates` produced false assurance: a green pipeline did not mean the checks had run.
+  - No gate verified dependency licenses, project configuration, observability channels, the CLI contract, startup performance, shared-state behaviour under load, or failure-mode behaviour.
+- **Changes**:
+  - New `src/tools/release/cli-smoke.ts`: runs the **built** CLI as a subprocess and asserts exit codes, output shape and stdout/stderr separation; suites `contract`, `integration` and `performance` (2000 ms startup budget).
+  - New `src/tools/release/chaos-check.ts`: five fault-injection scenarios against the built CLI (unknown session id, missing argument, unconfirmed delete, unknown option, corrupted session file) with assertions on exit code, clean stdout and stack-trace-free stderr.
+  - New `src/tools/release/stress-check.ts`: 500 concurrent registrations/updates/reads against the shared session registry; fails on lost updates, duplicated ids or a budget overrun.
+  - New `src/tools/release/license-check.ts`: reads the license of every direct dependency; fails on copyleft (GPL/AGPL), source-available (SSPL/BUSL/Commons Clause), missing or unrecognized licenses.
+  - New `src/tools/release/config-check.ts`: validates the manifest (name, semver, publish allowlist, bin targets, required scripts), TypeScript strict mode, coverage thresholds ≥80% and the presence of the gate entrypoints.
+  - New `src/tools/release/observability-check.ts`: requires a stderr channel in both loggers and fails on direct `console.log`/`console.debug` in production sources.
+  - `Makefile`: Gates 9, 10, 16, 17, 18, 21, 24 and 25 now execute those checks; Gates 11, 12, 19, 20, 22 and 23 print an explicit, dated N/A justification with a revisit trigger instead of a bare "skipping".
+  - `package.json`: added the `license-check`, `config-check`, `observability-check` and `cli-smoke` scripts.
+  - New `src/tests/release-gates.test.ts` (13 tests) and `src/tests/release-entrypoints.test.ts` (8 tests, including negative cases for every checker).
+  - `docs/TESTING_PIPELINE.md`: every gate row now states the real implementation and status; the planned/partial markers are gone.
+- **Verification**: `make all-gates` exits 0 and runs **21 active gates** (71 ✓ lines) plus **6 explicitly dated N/A justifications**; `make quality` exits 0; `npm run lint` clean; `npm run typecheck` clean; 1445/1445 tests pass; coverage 92.40/84.83/92.40/93.43; `npm audit --audit-level=high` → 0 vulnerabilities; license scan: 26 dependencies, all permissive; stress check: 500/500 consistent in ~7 ms; chaos check: 5/5 scenarios pass; CLI contract: 4 invocations with a slowest startup of 1.62 s.
+- **System Audit (10 dimensions)**: Business logic — the checks assert existing behaviour; no product logic changed. E2E — gates 9/10/21 execute the real built artifact. Concurrency — Gate 18 exercises the shared session registry concurrently and verifies no lost update. DB — N/A (Gate 11 justified). Cache — N/A. Idempotency — every check is read-only and re-runnable. Failure scenarios — Gate 21 injects faults and asserts stable exit codes; a broken pipe is handled by the output guard. Security — the license gate blocks copyleft dependencies; the observability gate keeps diagnostics off stdout. Scalability — each check is a bounded walk or a fixed-size workload. Observability — every gate prints a numbered banner and a pass/fail line with evidence.
+- **Next**: Session CLI parity (`create/switch/rename/tag`), the isolated Pi SDK 1.5.0 → 1.6.1 dependency batch, and migrating the remaining 41 `console.error`/`console.warn` calls to the structured logger.

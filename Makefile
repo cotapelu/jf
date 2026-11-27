@@ -69,30 +69,31 @@ coverage-gate: ## Gate 8: Coverage >= 80% (statements, branches, functions, line
 # TIER 2: INTEGRATION & CONTRACT
 # ========================================
 
-# Note: Integration tests not yet implemented in jf project; placeholder
-integration-tests: ## Gate 9: Integration tests (stub)
+integration-tests: ## Gate 9: Integration tests against the built CLI
 	@echo "=== Gate 9: Integration Tests ==="
-	@echo "⚠️ Integration tests not yet implemented – skipping (TODO: add test:integration script)"
-	@true
+	@npx tsx src/tools/release/cli-smoke.ts --suite=integration
+	@echo "✓ Integration tests passed"
 
-contract-tests: ## Gate 10: Contract tests (stub)
+contract-tests: ## Gate 10: CLI contract tests (exit codes, channels, output shape)
 	@echo "=== Gate 10: Contract Tests ==="
-	@echo "⚠️ Contract tests not yet implemented – skipping (TODO: add test:contract script)"
-	@true
+	@npx tsx src/tools/release/cli-smoke.ts --suite=contract
+	@echo "✓ Contract tests passed"
 
 # ========================================
 # TIER 3: DATA & MIGRATION
 # ========================================
 
 # Not applicable for jf (no database migrations); placeholder
-migration-validation: ## Gate 11: Data migration validation (stub)
+migration-validation: ## Gate 11: Data migration validation (N/A – reviewed 2026-11-27)
 	@echo "=== Gate 11: Data Migration Validation ==="
-	@echo "⚠️ No database migrations – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): jf-pi-sdk stores no data in a database; there is no schema to migrate."
+	@echo "   Revisit when a persisted store is introduced (target: 2027-05-27)."
 	@true
 
-seed-data: ## Gate 12: Seed data integrity (stub)
+seed-data: ## Gate 12: Seed data integrity (N/A – reviewed 2026-11-27)
 	@echo "=== Gate 12: Seed Data Integrity ==="
-	@echo "⚠️ No seed data – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): the package ships no seed data; provider models are generated from the models.dev API."
+	@echo "   Revisit when fixtures become part of the published artifact (target: 2027-05-27)."
 	@true
 
 # ========================================
@@ -114,67 +115,68 @@ compliance-check: ## Gate 15: Compliance matrix completeness
 	@npm run compliance-check
 	@echo "✓ Compliance documentation present"
 
-license-scan: ## Gate 16: License scan (require permissive licenses)
+license-scan: ## Gate 16: Dependency license scan (permissive licenses only)
 	@echo "=== Gate 16: Dependency License Scan ==="
-	@echo "⚠️ License scanning not yet implemented – skipping (TODO: add license-check script)"
-	@true
+	@npm run license-check
 
 # ========================================
 # TIER 5: PERFORMANCE
 # ========================================
 
-performance-sanity: ## Gate 17: Performance benchmark (stub)
+performance-sanity: ## Gate 17: Startup performance budget
 	@echo "=== Gate 17: Performance Sanity ==="
-	@echo "⚠️ Performance benchmarks not yet implemented – skipping (TODO: add benchmark script)"
-	@true
+	@npx tsx src/tools/release/cli-smoke.ts --suite=performance
+	@echo "✓ Performance sanity passed"
 
-load-stress: ## Gate 18: Load stress test (stub)
+load-stress: ## Gate 18: Load stress test (concurrent shared-state operations)
 	@echo "=== Gate 18: Load Stress Test ==="
-	@echo "⚠️ Load testing not yet implemented – skipping"
-	@true
+	@npx tsx src/tools/release/stress-check.ts
+	@echo "✓ Load stress test passed"
 
-endurance: ## Gate 19: Endurance test (stub)
+endurance: ## Gate 19: Endurance test (N/A in the local pipeline – reviewed 2026-11-27)
 	@echo "=== Gate 19: Endurance Test ==="
-	@echo "⚠️ Endurance testing not yet implemented – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): a multi-hour soak needs a long-lived process; jf is a short-lived CLI/SDK."
+	@echo "   Revisit with the long-running agent daemon (target: 2027-05-27)."
 	@true
 
-spike-test: ## Gate 20: Spike test (stub)
+spike-test: ## Gate 20: Memory spike test (N/A in the local pipeline – reviewed 2026-11-27)
 	@echo "=== Gate 20: Spike Test ==="
-	@echo "⚠️ Spike testing not yet implemented – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): memory spikes require a sustained process; Gate 18 covers the bounded path."
+	@echo "   Revisit with the long-running agent daemon (target: 2027-05-27)."
 	@true
 
 # ========================================
 # TIER 6: FAILURE & RESILIENCE
 # ========================================
 
-chaos-test: ## Gate 21: Chaos engineering (stub)
+chaos-test: ## Gate 21: Chaos engineering (fault injection on the CLI)
 	@echo "=== Gate 21: Failure Mode Testing ==="
-	@echo "⚠️ Chaos testing not yet implemented – skipping"
-	@true
+	@npx tsx src/tools/release/chaos-check.ts
+	@echo "✓ Chaos test passed"
 
-circuit-breaker: ## Gate 22: Circuit breaker validation (stub)
+circuit-breaker: ## Gate 22: Circuit breaker validation (N/A – reviewed 2026-11-27)
 	@echo "=== Gate 22: Circuit Breaker Validation ==="
-	@echo "⚠️ Circuit breaker tests not yet implemented – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): jf makes no outbound service calls of its own; provider retries are owned by the Pi SDK."
+	@echo "   Revisit when the first external HTTP client is added (target: 2027-05-27)."
 	@true
 
-retry-backoff: ## Gate 23: Retry & backoff (stub)
+retry-backoff: ## Gate 23: Retry & backoff (N/A – reviewed 2026-11-27)
 	@echo "=== Gate 23: Retry & Backoff ==="
-	@echo "⚠️ Retry tests not yet implemented – skipping"
+	@echo "⚠️ N/A (reviewed 2026-11-27): jf implements no retry loop; provider retries are owned by the Pi SDK."
+	@echo "   Revisit when the first outbound request is added (target: 2027-05-27)."
 	@true
 
 # ========================================
 # TIER 7: OBSERVABILITY & OPS
 # ========================================
 
-observability: ## Gate 24: Observability validation (stub)
+observability: ## Gate 24: Observability validation (logger channels and stdout hygiene)
 	@echo "=== Gate 24: Observability Validation ==="
-	@echo "⚠️ Observability tests not yet implemented – skipping"
-	@true
+	@npm run observability-check
 
-config-validation: ## Gate 25: Configuration validation
+config-validation: ## Gate 25: Configuration validation (manifest, tsconfig, coverage thresholds, gates)
 	@echo "=== Gate 25: Config Validation ==="
-	@echo "⚠️ Config validation not yet implemented – skipping"
-	@true
+	@npm run config-check
 
 packaging: ## Gate 26: Packaging verification (npm pack + content audit)
 	@echo "=== Gate 26: Packaging ==="

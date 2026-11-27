@@ -39,15 +39,15 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 9 | Integration Test | `integration-tests` | Stub — prints a reminder. | ⏳ Planned |
-| 10 | Contract Test | `contract-tests` | Stub — prints a reminder. | ⏳ Planned |
+| 9 | Integration Test | `integration-tests` | `src/tools/release/cli-smoke.ts --suite=integration` runs the built CLI against the real session store and asserts exit code and output shape. | ✅ Active |
+| 10 | Contract Test | `contract-tests` | `src/tools/release/cli-smoke.ts --suite=contract` asserts the documented CLI contract: `--help`, `--version` and the rejection of unknown options, including stdout/stderr separation. | ✅ Active |
 
 ## Tier 3 — Data & Migration (Gates 11–12)
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 11 | Data Migration Validation | `migration-validation` | Not applicable — the SDK ships no database schema. | ➖ N/A |
-| 12 | Seed Data Integrity | `seed-data` | Not applicable — no seed data. | ➖ N/A |
+| 11 | Data Migration Validation | `migration-validation` | Not applicable — the SDK ships no database schema. Explicitly justified and dated (reviewed 2026-11-27, revisit 2027-05-27). | ➖ N/A (dated) |
+| 12 | Seed Data Integrity | `seed-data` | Not applicable — no seed data; provider models are generated from the models.dev API. Explicitly justified and dated (reviewed 2026-11-27, revisit 2027-05-27). | ➖ N/A (dated) |
 
 ## Tier 4 — Security & Compliance (Gates 13–16)
 
@@ -56,49 +56,49 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 | 13 | Security Scan | `security-scan` | `npm audit --audit-level=high`. Current result: **0 vulnerabilities**. | ✅ Active |
 | 14 | Secrets Scan | `secrets-scan` | `npm run secret-scan` → `src/tools/security/secret-scan.ts`. Detects cloud-provider keys, private key blocks, JWTs and hardcoded credentials; findings are redacted; `jf-allow-secret` marks intentional fixtures. | ✅ Active |
 | 15 | Compliance Check | `compliance-check` | `npm run compliance-check` → `src/tools/security/compliance-check.ts`. Requires `docs/COMPLIANCE.md` with GDPR, HIPAA, PCI DSS, SOX, COPPA entries, at least one checked control `[x]` and a `Next Audit` date. | ✅ Active |
-| 16 | License Scan | `license-scan` | Stub — prints a reminder. | ⏳ Planned |
+| 16 | License Scan | `license-scan` | `npm run license-check` → `src/tools/release/license-check.ts`. Reads the license of every direct dependency and fails on copyleft, source-available, missing or unrecognized licenses. Current result: **26 dependencies, all permissive**. | ✅ Active |
 
 ## Tier 5 — Performance (Gates 17–20)
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 17 | Performance Sanity | `performance-sanity` | Stub — prints a reminder. | ⏳ Planned |
-| 18 | Load/Stress Test | `load-stress` | Stub — prints a reminder. | ⏳ Planned |
-| 19 | Endurance Test | `endurance` | Stub — prints a reminder. | ⏳ Planned |
-| 20 | Spike Test | `spike-test` | Stub — prints a reminder. | ⏳ Planned |
+| 17 | Performance Sanity | `performance-sanity` | `src/tools/release/cli-smoke.ts --suite=performance` enforces a 2000 ms startup budget for a non-interactive CLI invocation. | ✅ Active |
+| 18 | Load/Stress Test | `load-stress` | `src/tools/release/stress-check.ts` performs 500 concurrent registrations/updates/reads against the shared session registry and fails on lost updates, duplicated ids or a budget overrun. | ✅ Active |
+| 19 | Endurance Test | `endurance` | A multi-hour soak needs a long-lived process; jf is a short-lived CLI/SDK. Explicitly justified and dated (reviewed 2026-11-27, revisit with the long-running agent daemon, target 2027-05-27). | ➖ N/A (dated) |
+| 20 | Spike Test | `spike-test` | Memory spikes require a sustained process; Gate 18 covers the bounded path. Explicitly justified and dated (reviewed 2026-11-27, revisit 2027-05-27). | ➖ N/A (dated) |
 
 ## Tier 6 — Failure & Resilience (Gates 21–23)
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 21 | Failure Mode / Chaos Test | `chaos-test` | Stub — prints a reminder. | ⏳ Planned |
-| 22 | Circuit Breaker Validation | `circuit-breaker` | Stub — prints a reminder. | ⏳ Planned |
-| 23 | Retry & Backoff Test | `retry-backoff` | Stub — prints a reminder. | ⏳ Planned |
+| 21 | Failure Mode / Chaos Test | `chaos-test` | `src/tools/release/chaos-check.ts` injects five faults into the built CLI (unknown session id, missing argument, unconfirmed delete, unknown option, corrupted session file) and asserts stable exit codes, clean stdout and stack-trace-free stderr. | ✅ Active |
+| 22 | Circuit Breaker Validation | `circuit-breaker` | jf makes no outbound service calls of its own; provider retries are owned by the Pi SDK. Explicitly justified and dated (reviewed 2026-11-27, revisit when the first external HTTP client is added, target 2027-05-27). | ➖ N/A (dated) |
+| 23 | Retry & Backoff Test | `retry-backoff` | jf implements no retry loop; provider retries are owned by the Pi SDK. Explicitly justified and dated (reviewed 2026-11-27, revisit when the first outbound request is added, target 2027-05-27). | ➖ N/A (dated) |
 
 ## Tier 7 — Observability & Configuration (Gates 24–25)
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 24 | Observability Validation | `observability` | Stub — prints a reminder. | ⏳ Planned |
-| 25 | Config Validation | `config-validation` | Stub — prints a reminder. | ⏳ Planned |
+| 24 | Observability Validation | `observability` | `npm run observability-check` → `src/tools/release/observability-check.ts`. Requires a stderr channel in both loggers and fails on direct `console.log`/`console.debug` in production sources. | ✅ Active |
+| 25 | Config Validation | `config-validation` | `npm run config-check` → `src/tools/release/config-check.ts`. Validates the manifest (name, semver, publish allowlist, bin targets, required scripts), TypeScript strict mode, coverage thresholds ≥80% and the presence of the gate entrypoints. | ✅ Active |
 
 ## Tier 8 — Release (Gates 26–27)
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 26 | Packaging | `packaging` | `npm pack --dry-run`. **Known gap:** the tarball currently contains ~1009 files including tests and development fixtures — tracked in `docs/TODO.md`. | ⚠️ Partial |
+| 26 | Packaging | `packaging` | `npm pack --dry-run` plus `npm run package-audit` → `src/tools/release/package-audit.ts`, which rejects forbidden paths (sources, tests, fixtures, dev configuration) and enforces a 700-file ceiling. Current result: **369 entries / 276 KB**. | ✅ Active |
 | 27 | Sign-off | `sign-off` | `npm run sign-off-check` validates that `docs/SIGN_OFF_CHECKLIST.md` exists and contains every required approval section (Tech Lead, Security Team, SRE, Product Owner, QA), then reports which approvals are still pending. | ✅ Active |
 
 ---
 
 ## Coverage enforcement
 
-| Metric | Threshold | Measured (Cycle 143) |
+| Metric | Threshold | Measured (Cycle 149) |
 |--------|-----------|----------------------|
-| Statements | ≥ 80% | 93.29% |
-| Branches | ≥ 80% | 86.35% |
-| Functions | ≥ 80% | 92.27% |
-| Lines | ≥ 80% | 94.58% |
+| Statements | ≥ 80% | 92.40% |
+| Branches | ≥ 80% | 84.83% |
+| Functions | ≥ 80% | 92.40% |
+| Lines | ≥ 80% | 93.43% |
 
 The branch threshold was raised from 60% to the GOAL-required 80% in Cycle 144; `vitest.config.ts` and the Makefile gate now agree.
 

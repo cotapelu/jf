@@ -1577,3 +1577,21 @@ Runtime hygiene is complete, so the trajectory moves to **gate completeness**:
 ### Anticipated Debt
 - The extension logger writes plain text; structured JSON logging for extensions is still opt-in through `PI_LOG_FORMAT=json` on the top-level logger only.
 - `logger.log` remains the only sanctioned stdout channel for extensions; a future refactor should introduce an explicit "presentation" helper for user-facing text so the distinction is enforced by types, not convention.
+
+## Cycle 149 - Gate Completeness (2026-11-27)
+
+### Progress
+- **27/27 gates accounted for**: 21 active gates execute real checks (including the built CLI as a subprocess), 6 carry explicit, dated N/A justifications with revisit triggers.
+- **New evidence sources**: dependency licenses, project configuration, observability channels, CLI contract, startup budget, concurrent registry behaviour and fault injection.
+- **Documentation**: `docs/TESTING_PIPELINE.md` now describes the real implementation of every gate; no gate is reported as "planned" or "partial" any more.
+
+### Trajectory Adjustment
+Gate completeness is reached, so the trajectory moves to **feature parity and dependency currency**:
+1. P2 — session CLI parity (`jf session create/switch/rename/tag`) so the documented session management is reachable from the CLI, not only from the TUI.
+2. P2 — isolated Pi SDK 1.5.0 → 1.6.1 dependency batch with a full re-verification of the session directory encoding.
+3. P2 — migrate the remaining 41 `console.error`/`console.warn` calls to the structured logger for consistent formatting.
+4. P3 — revisit the four dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (target review 2027-05-27).
+
+### Anticipated Debt
+- The startup budget (2000 ms) is measured on the local machine; a shared CI runner may need a per-environment budget.
+- Gates 9/10/21 depend on `dist/cli.js`, so they must run after Gate 3 (clean build) — the current gate order satisfies this, but a future reordering could silently skip them.
