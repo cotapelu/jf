@@ -130,4 +130,10 @@ describe("quality gate pipeline", () => {
     expect(makefile).toContain("npm run package-audit");
     expect(packageJson.scripts["package-audit"]).toBeTruthy();
   });
+
+  it("validates the sign-off checklist in the sign-off gate", () => {
+    expect(makefile).toContain("npm run sign-off-check");
+    expect(packageJson.scripts["sign-off-check"]).toBeTruthy();
+    expect(makefile).not.toContain("SIGN_OFF_CHECKLIST.md (to be created)");
+  });
 });

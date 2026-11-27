@@ -21,6 +21,7 @@
     "secret-scan": "tsx src/tools/security/secret-scan.ts",
     "compliance-check": "tsx src/tools/security/compliance-check.ts",
     "package-audit": "tsx src/tools/release/package-audit.ts",
+    "sign-off-check": "tsx src/tools/release/sign-off-check.ts",
     "lint": "eslint src --ext .ts",
     "format": "prettier --write src",
     "format:check": "prettier --check src",

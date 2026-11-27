@@ -5757,3 +5757,31 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); `make packaging` and `make artifact-verify` exit 0; `npm run lint` clean; `npm run typecheck` clean; 1406/1406 tests pass; coverage 92.75/85.82/92.13/93.94; `npm audit --audit-level=high` → 0 vulnerabilities; tarball extracted to a clean directory loads **5 plugins / 25 capabilities with zero load errors** and executes `git.diff` successfully; `node dist/cli.js --help` exits 0 from the extracted package.
 - **System Audit (10 dimensions)**: Business logic — capability/command loading now works from the published artifact, the dev path is unchanged. E2E — `npm pack` → extract → load plugins → execute capability verified from the real tarball. Concurrency — the asset copier and the audit are single-pass, stateless, and re-runnable. DB — N/A. Cache — N/A. Idempotency — repeated builds produce the same asset set; the audit reads the current manifest. Failure scenarios — a stale `.js` duplicate can no longer shadow a compiled module; the packaging gate fails loudly on forbidden content. Security — development-only files, fixtures and source maps no longer reach users. Scalability — single directory walk per build; packaging audit is O(files). Observability — the packaging gate prints the entry count; forbidden paths are listed.
 - **Next**: Add the remaining required documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), migrate the remaining console output calls to the structured logger, and implement or date-justify the stub gates.
+
+---
+
+## Cycle 147 - Mandatory GOAL Documentation + Sign-off Gate - 2026-11-27 16:25 UTC
+- **Type**: D (Documentation) + F (Feature)
+- **Priority**: HIGH
+- **Duration**: ~45 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +8 tests (1414 passing across 142 files, up from 1406)
+- **Coverage Delta**: Statements 92.75% → 92.51% (-0.24), Branches 85.82% → 85.57% (-0.25), Functions 92.13% → 92.14% (+0.01), Lines 93.94% → 93.64% (-0.30) — the sign-off checker is measured; all metrics remain ≥80%
+- **Performance**: N/A (documentation and a file-scan validator; the checklist is parsed in O(file size)).
+- **Root Causes Fixed**:
+  - Four documents required by `AUTO-CONTINUE.md` / `GOAL.md` v2.0 did not exist: `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md` — every cycle re-invented the audit format and the release approvals had no canonical artifact.
+  - Gate 27 printed "See docs/SIGN_OFF_CHECKLIST.md (to be created)" and could not detect a missing or incomplete checklist.
+  - `docs/TESTING_PIPELINE.md` still described Gate 4 and Gate 7 with pre-Cycle-146 behaviour and Gate 27 as "planned".
+- **Changes**:
+  - New `docs/SYSTEM_AUDIT_TEMPLATE.md`: the 10-dimension audit checklist (GOAL.md §11.1), mandatory test-case rules (§11.2), report template (§11.3), fix-priority matrix (§11.4) and a jf-specific dimension summary.
+  - New `docs/EDGE_CASES.md`: 9 domains / 50+ edge cases (CLI parsing, session storage, capability plugins, code analysis, git capabilities, build & packaging, provider catalogue, security tooling, concurrency) each linked to the test that proves it.
+  - New `docs/SIGN_OFF_CHECKLIST.md`: release identification, the automated gate evidence table, the five stakeholder approval sections (Tech Lead, Security Team, SRE, Product Owner, QA), the release checklist and accepted-risk table.
+  - New `docs/GOAL_REFERENCE.md`: index mapping every GOAL.md section to its implementation, the evolution documents, the seven mandatory supplements, the command reference and the loop contract.
+  - New `src/tools/release/sign-off-check.ts`: validates that the checklist exists and contains every required approval section; reports pending approvals without failing the automated pipeline.
+  - `Makefile`: Gate 27 now runs `npm run sign-off-check` instead of printing a "to be created" reminder.
+  - `package.json`: added the `sign-off-check` script.
+  - New `src/tests/sign-off.test.ts` (6 tests) and 1 new assertion in `src/tests/quality-gates.test.ts`.
+  - `docs/TESTING_PIPELINE.md`: Gates 3, 4, 7 and 27 updated to the current implementation.
+- **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); `make sign-off` exits 0 and reports the 5 pending approval sections; `npm run sign-off-check` exits 0 with "✓ Sign-off checklist validated (11 sections)"; `npm run lint` clean; `npm run typecheck` clean; 1414/1414 tests pass; coverage 92.51/85.57/92.14/93.64; `npm audit --audit-level=high` → 0 vulnerabilities; all seven mandatory supplement documents exist and are non-empty (asserted by `src/tests/sign-off.test.ts`).
+- **System Audit (10 dimensions)**: Business logic — the checklist parser validates presence and sections, not approvals it cannot observe. E2E — `make sign-off` → validator → parsed sections → pending report. Concurrency — stateless single-file read. DB — N/A. Cache — N/A. Idempotency — read-only, re-runnable. Failure scenarios — a missing or malformed checklist exits non-zero with the missing sections listed. Security — no personal data is stored; only approval placeholders. Scalability — single file read, O(size). Observability — the gate reports section count and pending approvers.
+- **Next**: Migrate the remaining 28 console output calls to the structured logger, and implement or date-justify the stub gates (integration/contract, license-scan, performance-sanity, load/stress, endurance, spike, chaos, circuit-breaker, retry-backoff, observability, config-validation).

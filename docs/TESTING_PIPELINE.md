@@ -28,11 +28,11 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 |---|------|--------|----------------|--------|
 | 1 | Source Hygiene | `source-hygiene` | Fails on `debugger` statements; reports `console.log`/`console.debug` calls and TODO/FIXME markers as visible warnings. Secret detection is delegated to Gate 14. | ✅ Active |
 | 2 | Dependency Freeze | `dependency-check` | Verifies `package-lock.json` exists and warns when it is not staged for commit. | ✅ Active |
-| 3 | Clean Build | `clean-build` | `npm run build` — regenerates provider models, compiles with `tsc`, copies runtime assets. | ✅ Active |
-| 4 | Artifact Verification | `artifact-verify` | Asserts `dist/main.js` and `dist/cli.js` exist. | ✅ Active |
+| 3 | Clean Build | `clean-build` | `npm run build` — regenerates provider models, compiles with `tsc`, copies runtime assets (`.md`, `.json`, and `.js` files without a `.ts` sibling). | ✅ Active |
+| 4 | Artifact Verification | `artifact-verify` | Asserts `dist/main.js` and `dist/cli.js` exist and that no TypeScript source is shipped inside `dist/`. | ✅ Active |
 | 5 | Static Analysis | `static-analysis` | `npm run lint` (ESLint, type-aware ruleset). | ✅ Active |
 | 6 | Type/Schema Verification | `typecheck` | `npm run typecheck` (`tsc --noEmit`, strict mode). | ✅ Active |
-| 7 | Unit Test | `unit-tests` | `npm test` — Vitest, 137 files / 1342 tests at Cycle 143. | ✅ Active |
+| 7 | Unit Test | `unit-tests` | `npm test` — Vitest, 142 files / 1414 tests at Cycle 147. | ✅ Active |
 | 8 | Coverage Gate | `coverage-gate` | Reads `coverage/coverage-summary.json` and requires statements, branches, functions and lines **all ≥ 80%**. `vitest.config.ts` enforces the same thresholds. | ✅ Active |
 
 ## Tier 2 — Integration & Contract (Gates 9–10)
@@ -87,7 +87,7 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
 | 26 | Packaging | `packaging` | `npm pack --dry-run`. **Known gap:** the tarball currently contains ~1009 files including tests and development fixtures — tracked in `docs/TODO.md`. | ⚠️ Partial |
-| 27 | Sign-off | `sign-off` | Prints the manual sign-off reminder. Stakeholder checklist lives in `docs/SIGN_OFF_CHECKLIST.md` (planned). | ⚠️ Partial |
+| 27 | Sign-off | `sign-off` | `npm run sign-off-check` validates that `docs/SIGN_OFF_CHECKLIST.md` exists and contains every required approval section (Tech Lead, Security Team, SRE, Product Owner, QA), then reports which approvals are still pending. | ✅ Active |
 
 ---
 

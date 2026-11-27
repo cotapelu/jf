@@ -186,12 +186,11 @@ packaging: ## Gate 26: Packaging verification (npm pack + content audit)
 # TIER 8: RELEASE
 # ========================================
 
-sign-off: ## Gate 27: Manual sign-off reminder (always passes, prints reminder)
+sign-off: ## Gate 27: Sign-off checklist validation (manual approvals are reported, not automated)
 	@echo "=== Gate 27: Sign-off (MANUAL) ==="
-	@echo "All automated gates passed."
+	@npm run sign-off-check
 	@echo "Obtain manual sign-offs from: Tech Lead, Security Team, SRE, Product Owner, QA."
-	@echo "See docs/SIGN_OFF_CHECKLIST.md (to be created)."
-	@true
+	@echo "See docs/SIGN_OFF_CHECKLIST.md."
 
 # ========================================
 # CONVENIENCE TARGETS

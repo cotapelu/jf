@@ -1543,3 +1543,20 @@ Security dependency hygiene and quality-gate integrity are now stable, so the tr
 ### Anticipated Debt
 - The published package drops source maps: consumer stack traces point at compiled JavaScript until the SDK exposes a source-map publishing story.
 - `docs/` is no longer shipped with the package; documentation stays in the repository and on the npm page.
+
+## Cycle 147 - Framework Documentation Completeness (2026-11-27)
+
+### Progress
+- **Framework completeness**: all seven mandatory supplement documents now exist (`COMPLIANCE.md`, `SYSTEM_AUDIT_TEMPLATE.md`, `TESTING_PIPELINE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`, `PROJECT_PROFILE.md`) and are asserted by the test suite.
+- **Release gate**: Gate 27 changed from a print statement into a validated gate that fails on a missing or incomplete sign-off checklist.
+- **Audit standardisation**: the 10-dimension audit template fixes one format for all future cycles, and the edge-case catalogue links every known edge case to the test that proves it.
+
+### Trajectory Adjustment
+Documentation debt is cleared, so the trajectory moves to **runtime hygiene and gate completeness**:
+1. P1 — migrate the remaining 28 console output calls to the structured logger so stdout stays machine-readable for `--mode json`.
+2. P1 — implement or date-justify the stub gates (integration/contract, license-scan, performance-sanity, load/stress, endurance, spike, chaos, circuit-breaker, retry-backoff, observability, config-validation); a stub without a dated justification is treated as a failing gate in the audit.
+3. P2 — session CLI parity (`create/switch/rename/tag`) and the isolated Pi SDK 1.5.0 → 1.6.1 dependency batch.
+
+### Anticipated Debt
+- The sign-off checklist records the current cycle's gate evidence; it must be refreshed when a release is actually cut (today the approvals are intentionally pending).
+- The edge-case catalogue references test files by path; renamed test suites will invalidate those references until the catalogue is updated in the same cycle.

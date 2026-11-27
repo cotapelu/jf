@@ -792,10 +792,11 @@ This is **16-20 hours** of focused work. Suggestions:
 - **Cycle 144** (2026-11-27): Repaired the 27-gate Makefile, added blocking secret-scan and compliance-check gates, added `docs/COMPLIANCE.md` and `docs/TESTING_PIPELINE.md`, raised the branch threshold to 80%, and made `make quality` pass end-to-end (+27 tests, 1369 total).
 - **Cycle 145** (2026-11-27): Implemented the real CLI contract — `jf --help/--version` no longer hang, prompts run interactively or in print mode, `--continue`/`--session` resume sessions, and `jf session list|info|delete` manage session files (+21 tests, 1390 total).
 - **Cycle 146** (2026-11-27): Publish artifact hygiene — the npm tarball now contains only the compiled runtime (369 entries / 276 KB versus 1009 entries / ~4.1 MB); capability plugins and master-tool commands resolve to compiled JavaScript in the published package (5 plugins / 25 capabilities load with zero errors from the extracted tarball), and a blocking package audit rejects forbidden paths (+16 tests, 1406 total).
+- **Cycle 147** (2026-11-27): Authored the four missing mandatory documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), turned Gate 27 into a validated sign-off check, and updated `docs/TESTING_PIPELINE.md` (+8 tests, 1414 total).
 
 ## 🔜 NEXT HIGH-IMPACT TASKS
 
-- [ ] **P1 — Required operational docs:** Add `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, and `GOAL_REFERENCE.md` referenced by `AUTO-CONTINUE.md`; wire the sign-off gate to the checklist.
+- [x] **P1 — Required operational docs (done in Cycle 147):** All four documents authored; the sign-off gate now validates the checklist.
 - [ ] **P1 — Logger migration:** Replace the remaining 28 `console.log`/`console.debug` calls in production sources with the structured logger (`src/logger.ts`), keeping user-facing CLI output behind an explicit presentation helper.
 - [ ] **P1 — Stub gates:** Implement the remaining stub gates (integration/contract tests, license scan, performance sanity, load/stress, chaos, circuit breaker, retry/backoff, observability, config validation) or replace each stub with an explicit, dated N/A justification.
 - [x] **P2 — Package hygiene (done in Cycle 146):** `files: ["dist", "!dist/**/*.map"]` restricts the tarball to the compiled runtime; Gate 26 audits the content and enforces a 700-file ceiling.

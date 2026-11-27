@@ -743,3 +743,22 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Severity:** MEDIUM
 - **Issue:** 28 `console.log`/`console.debug` calls remain in production sources.
 - **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.
+
+## Cycle 147 Weakness Updates (2026-11-27)
+
+### Mandatory Documents Were Missing While the Framework Referenced Them
+- **Severity:** HIGH (resolved in Cycle 147)
+- **Failure mode:** `AUTO-CONTINUE.md` and `GOAL.md` v2.0 require `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md` and `GOAL_REFERENCE.md`; none existed, so audits were written ad hoc and release approvals had no artifact.
+- **Resolution:** all four documents authored from the GOAL.md sections they mirror; `docs/GOAL_REFERENCE.md` indexes the whole framework; `src/tests/sign-off.test.ts` asserts that all seven mandatory supplements exist and are non-empty.
+- **Rule for future changes:** a document referenced by the framework is part of the deliverable — add it in the same cycle as the gate that reads it.
+
+### Release Approval Was a Print Statement
+- **Severity:** MEDIUM (resolved in Cycle 147)
+- **Failure mode:** Gate 27 printed "See docs/SIGN_OFF_CHECKLIST.md (to be created)" and always succeeded, so a missing checklist was invisible.
+- **Resolution:** Gate 27 now runs `npm run sign-off-check`, which fails when the checklist or an approval section is missing and otherwise reports the pending approvers.
+- **Rule for future changes:** a gate that only prints is not a gate; every gate must be able to fail with an actionable message.
+
+### Console Output Debt (unchanged)
+- **Severity:** MEDIUM
+- **Issue:** 28 `console.log`/`console.debug` calls remain in production sources.
+- **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.
