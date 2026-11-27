@@ -66,6 +66,20 @@ jf session list --all
 # Xem chi tiết một session
 jf session info <id>
 
+# Tạo session mới (tuỳ chọn tên và tag)
+jf session create
+jf session create --name "feature-x" --tag work
+
+# Đặt session làm session gần nhất (dùng cho `jf --continue`)
+jf session switch <id>
+
+# Đổi tên hiển thị của session
+jf session rename <id> "tên mới"
+
+# Gắn / gỡ tag của session
+jf session tag <id> urgent
+jf session tag <id> urgent --remove
+
 # Xoá session (bắt buộc xác nhận --yes)
 jf session delete <id> --yes
 ```

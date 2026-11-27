@@ -13,6 +13,10 @@ export function renderHelp(): string {
     "Session commands:",
     "  jf session list             List stored sessions",
     "  jf session info <id>        Show details of a session",
+    "  jf session create           Create a new session in this directory",
+    "  jf session switch <id>      Make a session the most recent one",
+    "  jf session rename <id> <name>  Set the display name of a session",
+    "  jf session tag <id> <tag>   Attach a tag to a session",
     "  jf session delete <id>      Delete a session (requires --yes)",
     "",
     "Other options:",
@@ -25,9 +29,13 @@ export function renderSessionHelp(): string {
   return [
     "Usage: jf session <command> [arguments]",
     "",
-    "  list                 List stored sessions",
-    "  info <id>            Show details of a session",
-    "  delete <id> --yes    Delete a session permanently",
-    "  help                 Show this help",
+    "  list                      List stored sessions",
+    "  info <id>                 Show details of a session",
+    "  create [--name <name>]    Create a new session in this directory",
+    "  switch <id>               Make a session the most recent one",
+    "  rename <id> <name>        Set the display name of a session",
+    "  tag <id> <tag> [--remove] Attach or remove a session tag",
+    "  delete <id> --yes         Delete a session permanently",
+    "  help                      Show this help",
   ].join("\n");
 }

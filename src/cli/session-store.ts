@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 export interface SessionSummary {
   id: string;
   name?: string;
+  tags: string[];
   timestamp: string;
   cwd: string;
   filePath: string;
@@ -19,6 +20,12 @@ interface SessionHeader {
 interface SessionInfoEntry {
   type: string;
   name?: string;
+}
+
+interface SessionTagEntry {
+  type: string;
+  customType?: string;
+  data?: { tags?: string[] };
 }
 
 /** Only the first lines are scanned for the display name to bound I/O on large transcripts. */
@@ -62,18 +69,39 @@ function parseHeader(line: string | undefined): SessionHeader | undefined {
   }
 }
 
+function findTags(lines: string[]): string[] {
+  const tags: string[] = [];
+  for (const line of lines) {
+    if (!line.includes("jf_tags")) {
+      continue;
+    }
+    try {
+      const entry = JSON.parse(line) as SessionTagEntry;
+      if (entry.type !== "custom" || entry.customType !== "jf_tags") {
+        continue;
+      }
+      tags.push(...(entry.data?.tags ?? []));
+    } catch {
+      continue;
+    }
+  }
+  return [...new Set(tags)];
+}
+
 function findName(lines: string[]): string | undefined {
+  let name: string | undefined;
   for (const line of lines.slice(1)) {
     try {
       const entry = JSON.parse(line) as SessionInfoEntry;
       if (entry.type === "session_info" && entry.name) {
-        return entry.name;
+        // The SDK keeps the latest session_info entry as the display name.
+        name = entry.name;
       }
     } catch {
       continue;
     }
   }
-  return undefined;
+  return name;
 }
 
 function readSessionSummary(filePath: string): SessionSummary | undefined {
@@ -85,6 +113,7 @@ function readSessionSummary(filePath: string): SessionSummary | undefined {
   return {
     id: header.id,
     name: findName(lines),
+    tags: findTags(lines),
     timestamp: header.timestamp ?? "",
     cwd: header.cwd ?? "",
     filePath,

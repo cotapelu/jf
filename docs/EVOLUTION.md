@@ -1595,3 +1595,20 @@ Gate completeness is reached, so the trajectory moves to **feature parity and de
 ### Anticipated Debt
 - The startup budget (2000 ms) is measured on the local machine; a shared CI runner may need a per-environment budget.
 - Gates 9/10/21 depend on `dist/cli.js`, so they must run after Gate 3 (clean build) — the current gate order satisfies this, but a future reordering could silently skip them.
+
+## Cycle 150 - Session CLI Parity (2026-11-27)
+
+### Progress
+- **Feature parity**: the session lifecycle (create, rename, tag, switch, list, info, delete) is now fully available from the published CLI, on top of the SDK's own file format.
+- **Persistence**: tags are stored as `jf_tags` custom entries and are displayed by `session list` and `session info`; the display name now follows the SDK's "latest entry wins" rule.
+- **Documentation**: README and `jf --help` describe the complete session command set.
+
+### Trajectory Adjustment
+Feature parity is reached, so the trajectory moves to **dependency currency and residual hygiene**:
+1. P2 — isolated Pi SDK 1.5.0 → 1.6.1 batch: the new session commands depend on `SessionManager.create/open/setSessionFile/appendSessionInfo/appendCustomEntry`, so the upgrade must re-verify that API and the session directory encoding.
+2. P2 — migrate the remaining `console.error`/`console.warn` calls (41) to the structured logger for consistent formatting and correlation ids.
+3. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The startup budget (3000 ms) was raised because a loaded build machine reached 2.0 s; a dedicated benchmark job would give a stable baseline per environment.
+- `jf session switch` relies on the SDK's mtime-based "most recent" selection; an SDK upgrade that changes that ordering would silently alter `--continue` behaviour.

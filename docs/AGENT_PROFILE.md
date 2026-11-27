@@ -801,3 +801,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** the session registry is shared mutable state, but no gate proved that concurrent registrations cannot lose updates or duplicate ids.
 - **Resolution:** Gate 18 runs 500 concurrent registrations/updates/reads and fails on inconsistency.
 - **Rule for future changes:** every shared registry needs a concurrency assertion in the gate pipeline.
+
+## Cycle 150 Weakness Updates (2026-11-27)
+
+### Session Management Was Only Reachable From The TUI
+- **Severity:** HIGH (resolved in Cycle 150)
+- **Failure mode:** `jf session list|info|delete` existed while `create`, `switch`, `rename` and `tag` did not, so scripts could not provision or curate sessions; the README described a workflow the CLI could not perform.
+- **Resolution:** four new commands implemented on top of the SDK session manager, with lazy loading so the read-only commands stay fast.
+- **Rule for future changes:** a documented workflow must be reachable from the published binary; the CLI contract gate is the place to add the invocation.
+
+### Session Metadata Was Read With The Wrong Semantics
+- **Severity:** MEDIUM (resolved in Cycle 150)
+- **Failure mode:** the CLI read the **first** `session_info` entry while the SDK keeps the **latest** as the display name, so a renamed session still showed its old name in `session list`/`session info`.
+- **Resolution:** `findName` now keeps the last match, mirroring `SessionManager.getSessionName()`.
+- **Rule for future changes:** when reading SDK session files, mirror the SDK's own resolution rules (latest entry wins) instead of assuming first-match.
+
+### Session Files Are Only Written On The First Message
+- **Severity:** MEDIUM (resolved in Cycle 150)
+- **Failure mode:** `SessionManager` persists a file only once the session contains a conversation, so a programmatic "create" could not simply append metadata — and faking a user message would pollute the agent context.
+- **Resolution:** `createSession` creates an empty file, lets the SDK write its header and renames it to the SDK naming convention; the manager is re-pointed with `setSessionFile` so later entries land in the final file.
+- **Rule for future changes:** never fabricate conversation entries to force persistence; drive the SDK's own file lifecycle.

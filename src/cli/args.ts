@@ -1,6 +1,6 @@
 import { parseArgs } from "@earendil-works/pi-coding-agent";
 
-export type SessionAction = "list" | "info" | "delete" | "help";
+export type SessionAction = "list" | "info" | "delete" | "create" | "switch" | "rename" | "tag" | "help";
 
 export interface CliOptions {
   /** Resume the most recent session for the working directory. */
@@ -24,7 +24,7 @@ export type CliCommand =
   | { kind: "session"; action: SessionAction; args: string[] }
   | { kind: "error"; message: string };
 
-const SESSION_ACTIONS: readonly SessionAction[] = ["list", "info", "delete", "help"];
+const SESSION_ACTIONS: readonly SessionAction[] = ["list", "info", "delete", "create", "switch", "rename", "tag", "help"];
 
 const DEFAULT_OPTIONS: CliOptions = {
   resume: false,

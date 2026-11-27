@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAgentDir, InteractiveMode, runPrintMode } from "@earendil-works/pi-coding-agent";
 import { type CliOptions } from "./args.js";
-import { type CliDependencies } from "./run.js";
+import { type CliDependencies, type SessionOperations } from "./run.js";
 import { findSession, projectSessionRoot } from "./session-store.js";
 
 export function defaultSessionRoot(): string {
@@ -46,6 +46,20 @@ export async function runAgent(options: CliOptions, message?: string): Promise<n
   return 0;
 }
 
+/**
+ * Session mutations are loaded on demand: the SDK session manager is only
+ * needed for create/switch/rename/tag, never for list/info/delete.
+ */
+async function loadSessionOperations(): Promise<SessionOperations> {
+  const operations = await import("./session-operations.js");
+  return {
+    create: operations.createSession,
+    rename: operations.renameSession,
+    tag: operations.tagSession,
+    switch: operations.switchSession,
+  };
+}
+
 export function createDefaultDependencies(): CliDependencies {
   return {
     write: (text: string) => process.stdout.write(`${text}\n`),
@@ -54,5 +68,6 @@ export function createDefaultDependencies(): CliDependencies {
     projectSessionRoot: currentProjectSessionRoot(),
     globalSessionRoot: defaultSessionRoot(),
     runAgent,
+    sessionOperations: loadSessionOperations,
   };
 }

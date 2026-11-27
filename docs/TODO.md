@@ -795,6 +795,7 @@ This is **16-20 hours** of focused work. Suggestions:
 - **Cycle 147** (2026-11-27): Authored the four missing mandatory documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), turned Gate 27 into a validated sign-off check, and updated `docs/TESTING_PIPELINE.md` (+8 tests, 1414 total).
 - **Cycle 148** (2026-11-27): Migrated all 26 direct `console.log`/`console.debug` calls in production sources to the structured/extension loggers (stdout now carries command output only), moved the structured logger to stderr, made Gate 1 fail on new console output, and fixed the EPIPE crash when a consumer closes the pipe early (+12 tests, 1424 total).
 - **Cycle 149** (2026-11-27): Replaced the stub gates with real checks — integration/contract/chaos gates execute the built CLI as a subprocess, plus new license, config, observability, performance and concurrent-load gates; the six remaining gates carry explicit dated N/A justifications (+21 tests, 1445 total).
+- **Cycle 150** (2026-11-27): Session CLI parity — `jf session create/switch/rename/tag` now work against the SDK session format (persistent tags, latest-name semantics, atomic file creation), and `session list|info` display the new metadata (+13 tests, 1458 total).
 
 ## 🔜 NEXT HIGH-IMPACT TASKS
 
@@ -802,5 +803,5 @@ This is **16-20 hours** of focused work. Suggestions:
 - [x] **P1 — Logger migration (done in Cycle 148):** 0 `console.log`/`console.debug` calls remain in production sources; Gate 1 and `src/tests/logger-hygiene.test.ts` prevent regressions. Follow-up: 41 `console.error`/`console.warn` calls still bypass the structured logger (P2).
 - [x] **P1 — Stub gates (done in Cycle 149):** Gates 9, 10, 16, 17, 18, 21, 24 and 25 now run real checks; Gates 11, 12, 19, 20, 22 and 23 carry dated N/A justifications with revisit triggers (review target 2027-05-27).
 - [x] **P2 — Package hygiene (done in Cycle 146):** `files: ["dist", "!dist/**/*.map"]` restricts the tarball to the compiled runtime; Gate 26 audits the content and enforces a 700-file ceiling.
-- [ ] **P2 — Session CLI parity:** `jf session create/switch/rename/tag` are still unavailable from the CLI; decide whether to implement them on the SDK session files or keep them exclusively inside the interactive TUI, and document the decision.
+- [x] **P2 — Session CLI parity (done in Cycle 150):** `jf session create/switch/rename/tag` are implemented on the SDK session files and documented in the README and `jf --help`.
 - [ ] **P2 — Dependency batch:** Review Pi SDK 1.5.0 → 1.6.1 in isolation; defer limiter/LRU majors and TypeScript 7 until dedicated migration batches, and re-verify the session directory encoding after the upgrade.
