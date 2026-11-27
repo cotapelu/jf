@@ -1500,3 +1500,16 @@ Continuing systematic reduction; considering modularization for huge router/regi
 - Security dependency hygiene is current; the next highest-impact work is quality-gate integrity. `make all-gates` is malformed and several required operational documents are absent, so the nominal 27-gate pipeline cannot currently provide reliable evidence.
 - Next batch: repair Makefile syntax and make `quality` include the security gate, then add project-applicable compliance/audit/testing documents.
 - A separate packaging batch will restrict the npm tarball to runtime assets; the current dry-run contains 1004 development files.
+
+## Cycle 144 - Quality-Gate Integrity (2026-11-27)
+
+**Progress:**
+- The 27-gate pipeline is executable again: three corrupted Makefile recipes were repaired, the coverage gate now reads a file the reporters actually produce, and `make quality` exits 0 across Gates 1–8 plus 13/14/15.
+- Added blocking, dependency-free security gates (secret scan, compliance check) and two required documents (`docs/COMPLIANCE.md`, `docs/TESTING_PIPELINE.md`).
+- Coverage thresholds are now uniform at ≥80% on statements, branches, functions and lines; 1369 tests pass.
+
+**Trajectory Adjustment:**
+- Quality-gate integrity moved from "documented but broken" to "executable and regression-tested". The next risk is documentation completeness: four required GOAL artifacts are still missing.
+- Next batch: author `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md` and `GOAL_REFERENCE.md`, then wire the sign-off gate to the checklist.
+- Following batches: migrate 29 console output calls to the structured logger, and restrict npm package contents with a `files` allowlist.
+- Dependency work stays deferred to isolated batches (Pi SDK 1.6.1 first) so that gate/tooling changes and runtime dependency changes never share a commit.

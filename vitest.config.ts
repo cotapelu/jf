@@ -7,7 +7,7 @@ export default defineConfig({
         include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
         testTimeout: 20000,
         coverage: {
-            reporter: ['text', 'json', 'html'],
+            reporter: ['text', 'json', 'json-summary', 'html'],
             exclude: [
                 'src/tests/**',
                 'src/tools/extensions/git/tools/**',
@@ -19,7 +19,7 @@ export default defineConfig({
             thresholds: {
                 global: {
                     statements: 80,
-                    branches: 60,
+                    branches: 80,
                     functions: 80,
                     lines: 80,
                 },

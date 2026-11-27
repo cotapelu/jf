@@ -789,11 +789,12 @@ This is **16-20 hours** of focused work. Suggestions:
 
 - **Cycle 37** (2026-07-16): Workspace coverage expansion - added 13 tests covering SharedWorkspace and AgentWorkspace, achieved ~100% module coverage, improved global function coverage to 93.19%.
 - **Cycle 143** (2026-11-27): Updated Vitest/coverage, ESLint, TypeScript-ESLint, and Rimraf; `npm audit` improved from 14 moderate vulnerabilities to 0 with all 1342 tests passing.
+- **Cycle 144** (2026-11-27): Repaired the 27-gate Makefile, added blocking secret-scan and compliance-check gates, added `docs/COMPLIANCE.md` and `docs/TESTING_PIPELINE.md`, raised the branch threshold to 80%, and made `make quality` pass end-to-end (+27 tests, 1369 total).
 
 ## 🔜 NEXT HIGH-IMPACT TASKS
 
-- [ ] **P1 — Quality gates:** Repair malformed `secrets-scan`, `compliance-check`, and `all-gates` recipes in `Makefile`; include `security-scan` in the `quality` target.
-- [ ] **P1 — Required operational docs:** Add project-applicable `COMPLIANCE.md`, `SYSTEM_AUDIT_TEMPLATE.md`, `TESTING_PIPELINE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, and `GOAL_REFERENCE.md` referenced by `AUTO-CONTINUE.md` and `Makefile`.
-- [ ] **P1 — Coverage enforcement:** Raise the Vitest global branch threshold from 60% to the GOAL-required 80% (current measured branch coverage: 86.35%).
-- [ ] **P2 — Package hygiene:** Add a `files` allowlist so the npm tarball excludes tests, source maps, backup files, and `evo-test-*` fixtures; current dry-run contains 1004 files.
+- [ ] **P1 — Required operational docs:** Add `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, and `GOAL_REFERENCE.md` referenced by `AUTO-CONTINUE.md`; wire the sign-off gate to the checklist.
+- [ ] **P1 — Logger migration:** Replace the 29 `console.log`/`console.debug` calls in production sources with the structured logger (`src/logger.ts`), keeping user-facing CLI output behind an explicit presentation helper.
+- [ ] **P1 — Stub gates:** Implement the remaining stub gates (integration/contract tests, license scan, performance sanity, load/stress, chaos, circuit breaker, retry/backoff, observability, config validation) or replace each stub with an explicit, dated N/A justification.
+- [ ] **P2 — Package hygiene:** Add a `files` allowlist so the npm tarball excludes tests, source maps, backup files, and `evo-test-*` fixtures; current dry-run contains ~1009 files.
 - [ ] **P2 — Dependency batch:** Review Pi SDK 1.5.0 → 1.6.1 in isolation; defer limiter/LRU majors and TypeScript 7 until dedicated migration batches.

@@ -5675,3 +5675,32 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Notes**: The first explicit multi-package install failed with npm `ERESOLVE`; no force/legacy-peer workaround was used. A targeted `npm update` resolved the TypeScript-ESLint family, followed by an explicit Vitest patch install. The pre-existing generated model file was backed up and restored byte-for-byte after build.
 - **System Audit**: Dependency-only change; business logic, concurrency, database, caching, and runtime scalability were unaffected. Security and failure-mode dimensions passed for this batch. Overall project audit remains open because malformed Makefile gates and missing required operational documents were discovered.
 - **Next**: Repair the 27-gate Makefile, add the required compliance/audit/testing documents, and tighten package contents before the next release.
+
+---
+
+## Cycle 144 - Quality-Gate Integrity + Compliance Matrix - 2026-11-27 14:36 UTC
+- **Type**: T (Testing infrastructure) + S (Security) + D (Documentation)
+- **Priority**: HIGH
+- **Duration**: ~90 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +27 tests (1369 passing across 137 files, up from 1342)
+- **Coverage Delta**: Statements 93.29% → 93.24% (-0.05), Branches 86.35% → 86.25% (-0.10), Functions 92.27% (unchanged), Lines 94.58% → 94.47% (-0.11) — new gate tooling is now measured, all metrics remain ≥80%
+- **Performance**: Gate tooling adds ~2s to the pipeline (secret scan + compliance check); no runtime code path changed.
+- **Security**: Added a dependency-free secret scanner (redacted findings) and wired it as a blocking gate. `npm audit` remains at **0 vulnerabilities**.
+- **Root Causes Fixed**:
+  - `Makefile` recipes for `secrets-scan`, `compliance-check` and `all-gates` contained literal `\n` escape sequences, so the 27-gate pipeline could not execute.
+  - `source-hygiene` matched the word `debugger` and any `console.log` (including legitimate logger output and skill names), producing guaranteed false failures.
+  - `coverage-gate` read `coverage/coverage-summary.json`, but the Vitest reporter never emitted that file — the gate could never pass.
+  - `vitest.config.ts` enforced a 60% branch threshold while GOAL.md requires ≥80% for all four metrics.
+  - Required artifacts `docs/COMPLIANCE.md` and `docs/TESTING_PIPELINE.md` did not exist.
+- **Changes**:
+  - New `src/tools/security/secret-scan.ts`: high-signal secret detection (AWS, GitHub, GitLab, Slack, Stripe, Google, npm, private key blocks, JWT, generic credentials), redacted output, `jf-allow-secret` marker for intentional fixtures, binary/oversize/ignored-directory skipping.
+  - New `src/tools/security/compliance-check.ts`: validates the compliance matrix (all five standards, checked controls, next audit date) with a non-zero exit on gaps.
+  - New `docs/COMPLIANCE.md`: GDPR (partial), HIPAA/PCI DSS/SOX/COPPA (N/A) matrix with controls, gaps, remediation priorities, evidence index and Next Audit 2027-05-27.
+  - New `docs/TESTING_PIPELINE.md`: all 27 gates documented with target, implementation and status.
+  - `Makefile`: repaired recipes, full `.PHONY` list, `quality` now runs Gates 1–8 plus 13/14/15, hygiene gate reports visible warnings instead of false failures.
+  - `vitest.config.ts`: branch threshold 60 → 80 and `json-summary` reporter added.
+  - `package.json`: added `secret-scan` and `compliance-check` scripts.
+- **Verification**: `make quality` exits 0 (Gates 1–8, 13, 14, 15); `npm run lint` clean; `npm run typecheck` clean; 1369/1369 tests pass; coverage 93.24/86.25/92.27/94.47; `npm audit --audit-level=high` → 0 vulnerabilities; positive control confirmed the secret scanner fails on a planted key.
+- **System Audit (10 dimensions)**: Business logic — unchanged, tooling only. E2E — gate run exercised build → lint → typecheck → tests → coverage → security → compliance. Concurrency — scanners are stateless, no shared mutable state. DB — N/A. Cache — N/A. Idempotency — gates are re-runnable and read-only. Failure scenarios — scanner/compliance exit non-zero with actionable messages; malformed Makefile can no longer silently pass. Security — secrets scanning is now blocking and redacted. Scalability — single-pass file walk, bounded by 1 MB/file and skipped directories. Observability — every gate prints a numbered banner and a pass/fail line.
+- **Next**: Add the remaining required documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), migrate 29 console output calls to the structured logger, and restrict npm package contents.
