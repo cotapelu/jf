@@ -8,18 +8,14 @@ import { mkdir, writeFile, unlink, mkdtemp, rm } from "fs/promises";
 import * as path from "path";
 import * as os from "os";
 import { fileURLToPath } from "url";
+import { writeTempFile as writeUniqueTempFile } from "./temp-files.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Helper to create temp files
+// Helper to create temp files (unique names, see temp-files.ts)
 async function writeTempFile(content: string, ext = "ts", subdir?: string): Promise<string> {
-  const timestamp = Date.now();
-  const baseDir = subdir ? path.join(__dirname, "temp", subdir) : path.join(__dirname, "temp");
-  await mkdir(baseDir, { recursive: true });
-  const file = path.join(baseDir, `call-${timestamp}.${ext}`);
-  await writeFile(file, content, "utf-8");
-  return file;
+  return writeUniqueTempFile("call", content, { ext, subdir });
 }
 
 // Import call_graph capability

@@ -7,18 +7,14 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdir, writeFile, unlink, rm } from "fs/promises";
 import * as path from "path";
 import { fileURLToPath } from "url";
+import { writeTempFile as writeUniqueTempFile } from "./temp-files.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Helper to create temp files (reuse pattern from codebase.test.ts)
+// Helper to create temp files (unique names, see temp-files.ts)
 async function writeTempFile(content: string, ext = "ts"): Promise<string> {
-  const timestamp = Date.now();
-  const dir = path.join(__dirname, "temp");
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `ast-${timestamp}.${ext}`);
-  await writeFile(file, content, "utf-8");
-  return file;
+  return writeUniqueTempFile("ast", content, { ext });
 }
 
 // Import analyze_ast capability

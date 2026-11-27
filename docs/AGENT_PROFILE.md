@@ -876,3 +876,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** `/gnpi 45` only configures the delay and does **not** enable the hook, which was easy to misread as "enable with a 45 second timeout".
 - **Resolution:** the behaviour is pinned by a test and documented in the command description.
 - **Rule for future changes:** command semantics that surprise users belong in a test, not only in the implementation.
+
+## Cycle 154 Weakness Updates (2026-11-27)
+
+### The Repository Quality Standard Was Not Enforced
+- **Severity:** HIGH (resolved in Cycle 154)
+- **Failure mode:** the standard "functions ≤ 20 lines, complexity ≤ 10" existed only in the agent guidelines; ESLint had the complexity rule commented out and no length rule, so 188 violations were invisible and new ones accumulated unnoticed.
+- **Resolution:** both rules are enabled as warnings and a budget gate (Gate 5) fails when the violation counts grow. The baseline (155 / 33) is committed and can only be lowered.
+- **Rule for future changes:** new code must not increase the counters; `npm run quality-budget` is the check, and the constants in `src/tools/release/quality-budget.ts` are the ratchet.
+
+### Test Fixtures Collided Under Load
+- **Severity:** HIGH (resolved in Cycle 154)
+- **Failure mode:** five codebase test suites wrote fixtures named `prefix-<Date.now()>.ts` into one shared directory, and two suites shared the `test-` prefix. Two tests in the same millisecond used the same path, so one test deleted or read the other's fixture — surfacing as random "Expression expected" parse errors, "file not found" errors and parser timeouts. The `make all-gates` run failed with two such errors while `npm test` passed in isolation.
+- **Resolution:** a shared `temp-files.ts` helper generates `timestamp + random` names with a per-suite prefix; the scratch directory is git-ignored.
+- **Rule for future changes:** any test that writes a file into a shared directory must use a collision-free name (random suffix, `mkdtemp`, or a per-test directory).
+
+### Fixtures Were Left Behind In The Repository
+- **Severity:** LOW (resolved in Cycle 154)
+- **Failure mode:** a crashed test left `__tests__/temp/*.ts` files in the working tree (visible as untracked files and excluded from the package only by the `files` allowlist).
+- **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
+- **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.

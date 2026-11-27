@@ -776,7 +776,7 @@ This is **16-20 hours** of focused work. Suggestions:
 - [x] Refactor auto-continue.ts command handler (Cycle 142)
 - [x] Refactor git/status.ts execute (Cycle 142)
 - [x] Refactor AgentTeam in team-manager.ts — **Cycle 153 status**: every method of `AgentTeam` is already ≤23 lines and no method exceeds complexity 10; the remaining debt is the class size (~1000 lines), tracked under the function-length campaign below.
-- [ ] Function-length campaign (155 functions > 20 lines; largest after Cycle 153: `multi-agent/router.ts` 70, `prompt-hook-extension.ts` 63, `project-profile.ts` 62) — refactor each with characterization tests first.
+- [ ] Function-length campaign (155 functions > 20 lines; largest: `multi-agent/router.ts` 70, `prompt-hook-extension.ts` 63, `project-profile.ts` 62) — refactor each with characterization tests first, then lower the budget constants in `src/tools/release/quality-budget.ts` (Gate 5 fails when the counters grow).
 
 ## ✅ COMPLETED IMPROVEMENTS
 
@@ -792,6 +792,7 @@ This is **16-20 hours** of focused work. Suggestions:
 - **Cycle 151** (2026-11-27): Pi SDK 1.5.0 → 1.7.0 after diffing the published tarballs (`session-manager`, `cli/args` and the package exports unchanged for the APIs the CLI uses), plus a regression test pinning the CLI session directory encoding to the SDK (+3 tests, 1461 total).
 - **Cycle 152** (2026-11-27): Structured logging — `src/logger.ts` became the shared core (severity filter, pretty/JSON, tags), all 43 remaining `console.*` call sites were migrated, stdout pollution from the prompt-hook extension was removed and Gate 1 now rejects any `console.*` in production sources (+4 tests, 1465 total).
 - **Cycle 153** (2026-11-27): Auto-continue hook refactor — 31 new tests (characterization first), the 93-line factory split into a controller plus a reminder module, and the reminder lookup made total (+31 tests, 1496 total).
+- **Cycle 154** (2026-11-27): Quality budget ratchet — ESLint now reports the function-length/complexity violations (188), Gate 5 fails when their count grows (baseline 155/33), and the colliding temp-file names that made the codebase suites flaky were replaced by unique fixtures (+11 tests, 1506 total).
 - **Cycle 150** (2026-11-27): Session CLI parity — `jf session create/switch/rename/tag` now work against the SDK session format (persistent tags, latest-name semantics, atomic file creation), and `session list|info` display the new metadata (+13 tests, 1458 total).
 - **Cycle 151** (2026-11-27): Pi SDK 1.5.0 → 1.7.0 (the published tarballs were diffed first: `session-manager`, `cli/args` and the package exports are unchanged for the APIs the CLI uses; 0 vulnerabilities) plus `src/tests/sdk-session-layout.test.ts` pinning the CLI's session directory encoding to the SDK's (+3 tests, 1461 total).
 - **Cycle 152** (2026-11-27): Structured logging — `src/logger.ts` became the shared core (severity filter, pretty/JSON, tags), all 43 remaining `console.*` call sites were migrated, stdout pollution from the prompt-hook extension was removed and Gate 1 now rejects any `console.*` in production sources (+4 tests, 1465 total).

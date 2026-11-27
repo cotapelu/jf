@@ -1,4 +1,0 @@
-
-function fooBar() {}
-function baz() {}
-    

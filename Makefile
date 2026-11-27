@@ -45,10 +45,11 @@ artifact-verify: ## Gate 4: Verify build artifacts (dist/)
 	@! find dist -name '*.ts' ! -name '*.d.ts' -print -quit | grep -q . || (echo "❌ TypeScript sources shipped in dist/"; exit 1)
 	@echo "✓ Artifacts verified"
 
-static-analysis: ## Gate 5: ESLint passes (0 errors, limited warnings)
+static-analysis: ## Gate 5: ESLint passes (0 errors) and the quality budget is respected
 	@echo "=== Gate 5: Static Analysis ==="
 	@npm run lint
-	@echo "✓ Lint passed"
+	@npm run quality-budget
+	@echo "✓ Lint and quality budget passed"
 
 typecheck: ## Gate 6: TypeScript strict mode passes
 	@echo "=== Gate 6: Type/Schema Verification ==="

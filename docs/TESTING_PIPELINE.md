@@ -30,7 +30,7 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 | 2 | Dependency Freeze | `dependency-check` | Verifies `package-lock.json` exists and warns when it is not staged for commit. | ✅ Active |
 | 3 | Clean Build | `clean-build` | `npm run build` — regenerates provider models, compiles with `tsc`, copies runtime assets (`.md`, `.json`, and `.js` files without a `.ts` sibling). | ✅ Active |
 | 4 | Artifact Verification | `artifact-verify` | Asserts `dist/main.js` and `dist/cli.js` exist and that no TypeScript source is shipped inside `dist/`. | ✅ Active |
-| 5 | Static Analysis | `static-analysis` | `npm run lint` (ESLint, type-aware ruleset). | ✅ Active |
+| 5 | Static Analysis | `static-analysis` | `npm run lint` (ESLint, type-aware ruleset) plus `npm run quality-budget`, a ratchet that fails when the number of functions above 20 lines (155) or complexity 10 (33) grows. | ✅ Active |
 | 6 | Type/Schema Verification | `typecheck` | `npm run typecheck` (`tsc --noEmit`, strict mode). | ✅ Active |
 | 7 | Unit Test | `unit-tests` | `npm test` — Vitest, 142 files / 1414 tests at Cycle 147. | ✅ Active |
 | 8 | Coverage Gate | `coverage-gate` | Reads `coverage/coverage-summary.json` and requires statements, branches, functions and lines **all ≥ 80%**. `vitest.config.ts` enforces the same thresholds. | ✅ Active |

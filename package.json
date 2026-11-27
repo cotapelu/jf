@@ -27,6 +27,7 @@
     "observability-check": "tsx src/tools/release/observability-check.ts",
     "cli-smoke": "tsx src/tools/release/cli-smoke.ts",
     "lint": "eslint src --ext .ts",
+    "quality-budget": "tsx src/tools/release/quality-budget.ts",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "typecheck": "tsc --noEmit",

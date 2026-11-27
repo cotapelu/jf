@@ -14,8 +14,11 @@ export default tseslint.config(
       },
     },
     rules: {
-      // Complexity rule temporarily disabled - ongoing refactor
-      // "complexity": ["error", 10],
+      // Quality budget rules: warnings keep the lint run green while the
+      // remaining debt stays visible. `npm run quality-budget` (Gate 5)
+      // ratchets the violation counts so they can only go down.
+      "complexity": ["warn", 10],
+      "max-lines-per-function": ["warn", { max: 20, skipBlankLines: true, skipComments: true }],
       "max-depth": ["warn", 3],
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
       '@typescript-eslint/no-explicit-any': 'off',

@@ -10,17 +10,13 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { relative, join } from "path";
 import os from "os";
+import { writeTempFile as writeUniqueTempFile } from "./temp-files.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function writeTempFile(content: string, ext = "ts"): Promise<string> {
-  const timestamp = Date.now();
-  const dir = path.join(__dirname, "temp");
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `test-${timestamp}.${ext}`);
-  await writeFile(file, content, "utf-8");
-  return file;
+  return writeUniqueTempFile("search", content, { ext });
 }
 
 const searchModule = await import("../capabilities/search.ts");

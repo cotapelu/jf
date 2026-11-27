@@ -108,3 +108,6 @@ jspm_packages/
 evo-test-metrics-*/
 
 .piclaw/
+
+# Test scratch files
+**/__tests__/temp/

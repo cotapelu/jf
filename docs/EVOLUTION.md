@@ -1663,3 +1663,21 @@ The hook that drives this loop is now covered and decomposed, so the trajectory 
 ### Anticipated Debt
 - The repo still contains 155 functions above the 20-line limit and 33 functions above complexity 10; the campaign proceeds file by file, each with characterization tests first.
 - `parseAutoContinueCommand` interprets `"0.5"` and negative values as a toggle, because the parser only accepts whole seconds — a fractional timeout is silently ignored rather than rejected.
+
+## Cycle 154 - Quality Budget Ratchet And Flaky Test Fix (2026-11-27)
+
+### Progress
+- **Measurable standard**: the repository quality gate is now enforced by tooling. ESLint reports the function-length and complexity violations, and Gate 5 fails when their number grows — the debt can only shrink.
+- **Deterministic tests**: the codebase plugin suites no longer share colliding fixture names, which removes a class of load-dependent failures that had already broken one `all-gates` run.
+
+### Trajectory Adjustment
+The budget makes the remaining debt visible and measurable, so the trajectory is now **paying down the budget**:
+1. P2 — `src/tools/multi-agent/router.ts` (70-line factory + 60-line `execute`).
+2. P2 — `src/extensions/prompt-hooks/prompt-hook-extension.ts` (63-line factory).
+3. P2 — `src/project-profile.ts` (62-line `detectDeployment`, 61-line `generateMarkdown`).
+4. P2 — after every batch, lower the constants in `src/tools/release/quality-budget.ts` so the ratchet tightens.
+5. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
+- The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
