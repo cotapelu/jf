@@ -5957,3 +5957,26 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Verification**: `npm run lint` → 0 errors, 188 warnings (the now visible debt); `npm run typecheck` → clean; 1506/1506 tests pass; `make all-gates` → exit 0 (72 ✓ lines, one more than before because of the budget check); coverage 92.39/84.74/92.25/93.37; the budget measurement is reproducible (155 function-length and 33 complexity violations, matching the baseline).
 - **System Audit (10 dimensions)**: Business logic — the gate only counts lint messages and compares two numbers. E2E — `make static-analysis` runs the lint and the budget check. Concurrency — the measurement is a read-only ESLint run; no shared state. DB — N/A. Cache — N/A. Idempotency — repeated runs produce the same counts. Failure scenarios — an exceeded budget fails the gate with the exact numbers; the `--update` mode never changes files by itself. Security — the tool only reads source files. Scalability — one ESLint pass over `src` (a few seconds). Observability — the gate prints both counters and the budget.
 - **Next**: pay down the budget: `src/tools/multi-agent/router.ts` (70-line factory), `src/extensions/prompt-hooks/prompt-hook-extension.ts` (63 lines) and `src/project-profile.ts` (62 lines), each with characterization tests first; lower the budget constants after every batch.
+
+---
+
+## Cycle 155 - Multi-Agent Refactor + Runtime Tests + Budget Tightening - 2026-11-27 21:40 UTC
+- **Type**: R (Refactor) + T (Test)
+- **Priority**: HIGH
+- **Duration**: ~45 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +30 tests (1536 passing across 153 files, up from 1506)
+- **Coverage Delta**: Statements 92.39% → 92.44% (+0.05), Branches 84.74% → 84.66% (-0.08), Functions 92.25% → 92.31% (+0.06), Lines 93.37% → 93.44% (+0.07)
+- **Budget Delta**: function-length violations 155 → **150**, complexity violations 33 → **32**; the budget constants were lowered to the new values, so the ratchet is now tighter.
+- **Root Causes Fixed**:
+  - The `multi-agent` tool router was a **70-line factory** with a **60-line `execute`** that mixed parameter handling, validation, the operation dispatch and the error mapping — and it had **no tests**.
+  - `MultiAgentRuntime.spawnChild` was a **47-line** method that built the config, created the worker, attached the handlers and sent the task; the runtime had **no tests at all**, although it spawns real worker threads.
+- **Changes**:
+  - New `src/tools/multi-agent/operations.ts`: the typed parameters, the external-input validation (`parseOperationParams`) and one handler per operation (`spawn_child`, `send_message`, `await_result`, `list_children`, `terminate_child`), each with its own guard clauses and the original error messages.
+  - `src/tools/multi-agent/router.ts`: the tool metadata moved into a constant, the `execute` method is now a one-line delegation to `executeMultiAgentOperation`, and the error mapping lives in `toErrorResult`.
+  - `src/tools/multi-agent/runtime.ts`: `spawnChild` split into `createChildConfig`, `createWorker`, `attachWorkerHandlers` and the orchestrating method; the worker-message state machine moved into `applyWorkerMessage`.
+  - New `src/tests/multi-agent-router.test.ts` (18 tests): parameter validation, every operation, the error results and the tool metadata.
+  - New `src/tests/multi-agent-runtime.test.ts` (12 tests): worker creation, the task message, the parent configuration, every worker event (message, error, exit), the child listing, both termination paths and the unknown-child errors — with a fake `Worker` so no thread is spawned.
+- **Verification**: `npm run lint` → 0 errors, 182 warnings (down from 188); `npm run typecheck` → clean; 1536/1536 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 92.44/84.66/92.31/93.44; the quality budget reports 150/150 and 32/32 and the constants were lowered accordingly.
+- **System Audit (10 dimensions)**: Business logic — every operation keeps its original message, its original guard clauses and its original error text; the only new behaviour is the explicit rejection of a non-object parameter payload. E2E — the tool definition still exposes the same metadata and the same result shape. Concurrency — the runtime still owns one worker per child and one event handler per worker; the fake worker proves the handler wiring. DB — N/A. Cache — N/A. Idempotency — `spawnChild` still increments a counter and mints a unique id; `terminateChild` remains idempotent. Failure scenarios — unknown operations, missing parameters, worker errors and non-zero exits are all covered. Security — the tool parameters are now validated before they reach the runtime; no new external surface. Scalability — the operation handlers are independent, so a new operation only adds one entry to the handler map. Observability — the error result still carries the operation name and the message.
+- **Next**: continue the campaign with `src/extensions/prompt-hooks/prompt-hook-extension.ts` (63-line factory) and `src/project-profile.ts` (62-line `detectDeployment`), then lower the budget again.

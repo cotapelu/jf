@@ -1681,3 +1681,21 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 ### Anticipated Debt
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
+
+## Cycle 155 - Multi-Agent Refactor And First Budget Paydown (2026-11-27)
+
+### Progress
+- **First budget paydown**: the function-length budget dropped from 155 to 150 and the complexity budget from 33 to 32; the constants were lowered in the same cycle, so the ratchet is already tighter than before.
+- **Multi-agent coverage**: the tool router and the worker runtime — the two most complex parts of the orchestration stack — went from zero tests to 30.
+- **Structure**: the router, the operations and the runtime each have one responsibility, and every function in `src/tools/multi-agent/` is now within the 20-line / complexity-10 standard.
+
+### Trajectory Adjustment
+The budget is now a working ratchet, so the trajectory is **pay down the budget in size order**:
+1. P2 — `src/extensions/prompt-hooks/prompt-hook-extension.ts` (63-line factory).
+2. P2 — `src/project-profile.ts` (62-line `detectDeployment`, 61-line `generateMarkdown`).
+3. P2 — `src/tools/session/operations/*` (28–43 lines each) and `src/tools/multi-agent/parent-tools.ts` (`awaitResult`, 22 lines).
+4. P2 — lower the budget constants after each batch.
+
+### Anticipated Debt
+- The multi-agent worker path is tested with a fake worker; the real `child-worker.js` still has no integration test, because spawning a real agent needs model credentials.
+- `awaitResult` still waits up to 120 s by default inside the worker runtime; the timeout is configurable per call but not bounded by a circuit breaker.

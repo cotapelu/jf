@@ -896,3 +896,23 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Failure mode:** a crashed test left `__tests__/temp/*.ts` files in the working tree (visible as untracked files and excluded from the package only by the `files` allowlist).
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
+
+## Cycle 155 Weakness Updates (2026-11-27)
+
+### The Multi-Agent Tool Had No Tests And A 70-Line Router
+- **Severity:** HIGH (resolved in Cycle 155)
+- **Failure mode:** `src/tools/multi-agent/router.ts` validated, dispatched and error-mapped inside a 60-line `execute` method, with no test coverage. A change to one operation could silently break the others.
+- **Resolution:** the operations moved to `operations.ts` with one handler each, the parameter validation is explicit, and 18 tests cover every operation plus every error path.
+- **Rule for future changes:** a new operation is a new entry in `OPERATION_HANDLERS` plus a test — never another branch in the router.
+
+### The Multi-Agent Runtime Spawned Threads Without Tests
+- **Severity:** HIGH (resolved in Cycle 155)
+- **Failure mode:** `MultiAgentRuntime.spawnChild` created a real `Worker`, attached three handlers and sent the task in one 47-line method, with no test at all. A regression in the worker wiring (missing handler, wrong status transition) would only appear in production.
+- **Resolution:** the method is split into four focused methods and 12 tests drive the runtime with a fake worker — including both termination paths and every worker event.
+- **Rule for future changes:** worker lifecycle changes must be covered by the fake-worker suite; the fake is the only place where worker semantics are pinned.
+
+### Tool Parameters Were Cast Without Validation
+- **Severity:** MEDIUM (resolved in Cycle 155)
+- **Failure mode:** the router cast the raw model payload to a typed object and read `operation` from it; a `null` payload produced a raw `TypeError` message instead of an actionable one.
+- **Resolution:** `parseOperationParams` rejects non-objects and a missing operation with explicit messages, and every operation validates its own required fields.
+- **Rule for future changes:** model-supplied payloads are external input — validate before use, and keep the message actionable.
