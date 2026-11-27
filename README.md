@@ -40,14 +40,45 @@ npm i -g github:cotapelu/jf#v0.0.7
 ## Cách dùng cơ bản
 
 ```bash
-# Khởi động agent
+# Khởi động agent (interactive TUI)
 jf
 
-# Sử dụng các lệnh session
-jf session create "Tên session"
-jf session list
-jf session switch <id>
+# Chạy prompt không tương tác (in kết quả rồi thoát)
+jf --print "Tóm tắt repo này"
+
+# Chạy prompt: interactive khi có TTY, print mode khi không
+jf "Viết test cho src/cli"
+
+# Tiếp tục session gần nhất của thư mục hiện tại
+jf --continue
+
+# Mở một session cụ thể
+jf --session <id|path>
 ```
+
+### Quản lý session từ CLI
+
+```bash
+# Liệt kê session của project hiện tại (thêm --all để xem mọi project)
+jf session list
+jf session list --all
+
+# Xem chi tiết một session
+jf session info <id>
+
+# Xoá session (bắt buộc xác nhận --yes)
+jf session delete <id> --yes
+```
+
+### Tuỳ chọn khác
+
+```bash
+jf --help      # hướng dẫn sử dụng
+jf --version   # phiên bản đang cài
+jf --mode json "prompt"   # xuất JSON event thay vì text
+```
+
+> Session có thể quản lý trực tiếp trong phiên tương tác bằng lệnh `/session` của Pi SDK.
 
 ## Phát triển
 

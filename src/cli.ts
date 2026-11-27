@@ -409,9 +409,14 @@
 // --- utils/shell.ts ---
 // export { getShellConfig } from "./utils/shell.ts";
 
-import { main } from './main.js';
-console.error('cli starting...');
-main().catch((err: unknown) => {
-  console.error('Fatal:', err);
-  process.exit(1);
-});
+import { createDefaultDependencies } from './cli/dependencies.js';
+import { runCli } from './cli/run.js';
+
+runCli(process.argv.slice(2), createDefaultDependencies())
+  .then((exitCode: number) => {
+    process.exitCode = exitCode;
+  })
+  .catch((err: unknown) => {
+    console.error('Fatal:', err);
+    process.exitCode = 1;
+  });

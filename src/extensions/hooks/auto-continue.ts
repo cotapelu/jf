@@ -37,21 +37,29 @@ function loadReminderMessage(): string {
 			const content = readFileSync(filePath, "utf-8");
 			const trimmed = content.trim();
 			if (trimmed) {
-				logger.log(`[AutoContinue] Loaded reminder from ${filePath}`);
+				logger.stderr(`[AutoContinue] Loaded reminder from ${filePath}`);
 				return trimmed;
 			}
 		}
 	} catch (error) {
 		logger.error("[AutoContinue] Failed to load reminder file", { error });
 	}
-	logger.log("[AutoContinue] Using default message");
+	logger.stderr("[AutoContinue] Using default message");
 	return DEFAULT_IDLE_MESSAGE;
 }
 
-const IDLE_MESSAGE = loadReminderMessage();
+let cachedIdleMessage: string | undefined;
+
+/** The reminder is loaded lazily so importing the extension has no side effects. */
+function getIdleMessage(): string {
+	if (cachedIdleMessage === undefined) {
+		cachedIdleMessage = loadReminderMessage();
+	}
+	return cachedIdleMessage;
+}
 
 export default function (pi: ExtensionAPI): any {
-	console.log('[AutoContinue] Extension loaded - registering gnpi command');
+	logger.stderr('[AutoContinue] Extension loaded - registering /gnpi command');
 	let enabled = false;
 	let idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS;
 	let idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -69,7 +77,7 @@ export default function (pi: ExtensionAPI): any {
 		idleTimer = setTimeout(() => {
 			if (enabled) {
 				pi.sendMessage(
-					{ customType: "auto-continue", content: IDLE_MESSAGE, display: false },
+					{ customType: "auto-continue", content: getIdleMessage(), display: false },
 					{ triggerTurn: true, deliverAs: "followUp" }
 				);
 			}

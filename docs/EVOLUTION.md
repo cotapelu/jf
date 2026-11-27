@@ -1513,3 +1513,15 @@ Continuing systematic reduction; considering modularization for huge router/regi
 - Next batch: author `SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md` and `GOAL_REFERENCE.md`, then wire the sign-off gate to the checklist.
 - Following batches: migrate 29 console output calls to the structured logger, and restrict npm package contents with a `files` allowlist.
 - Dependency work stays deferred to isolated batches (Pi SDK 1.6.1 first) so that gate/tooling changes and runtime dependency changes never share a commit.
+
+## Cycle 145 - CLI Contract (2026-11-27)
+
+**Progress:**
+- The published `jf` binary now honours its arguments: help, version, prompt (interactive on a TTY, print mode otherwise), `--continue`, `--session`, JSON mode and a `session` namespace with `list`, `info` and `delete`.
+- The documented-but-broken `jf --help` hang is gone (exit 0 in <100 ms), unknown options fail closed with exit code 1, and stdout is reserved for command output so `--mode json` stays parseable.
+- 1390 tests pass; coverage remains above 86% on every metric; `make quality` exits 0.
+
+**Trajectory Adjustment:**
+- User-facing behaviour is now verifiable: the CLI layer is thin, dependency-injected and unit-tested, so future commands can be added without touching the runtime bootstrap.
+- Next batch: author the four remaining GOAL documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`) and wire the sign-off gate to the checklist.
+- Following batches: logger migration for the remaining 28 console calls, npm `files` allowlist, and the isolated Pi SDK 1.6.1 dependency batch (which must re-verify the session directory encoding).

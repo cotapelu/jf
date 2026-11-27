@@ -5704,3 +5704,30 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 - **Verification**: `make quality` exits 0 (Gates 1–8, 13, 14, 15); `npm run lint` clean; `npm run typecheck` clean; 1369/1369 tests pass; coverage 93.24/86.25/92.27/94.47; `npm audit --audit-level=high` → 0 vulnerabilities; positive control confirmed the secret scanner fails on a planted key.
 - **System Audit (10 dimensions)**: Business logic — unchanged, tooling only. E2E — gate run exercised build → lint → typecheck → tests → coverage → security → compliance. Concurrency — scanners are stateless, no shared mutable state. DB — N/A. Cache — N/A. Idempotency — gates are re-runnable and read-only. Failure scenarios — scanner/compliance exit non-zero with actionable messages; malformed Makefile can no longer silently pass. Security — secrets scanning is now blocking and redacted. Scalability — single-pass file walk, bounded by 1 MB/file and skipped directories. Observability — every gate prints a numbered banner and a pass/fail line.
 - **Next**: Add the remaining required documents (`SYSTEM_AUDIT_TEMPLATE.md`, `EDGE_CASES.md`, `SIGN_OFF_CHECKLIST.md`, `GOAL_REFERENCE.md`), migrate 29 console output calls to the structured logger, and restrict npm package contents.
+
+---
+
+## Cycle 145 - CLI Contract + Session Commands - 2026-11-27 15:10 UTC
+- **Type**: F (Feature) + B (Bug fix)
+- **Priority**: HIGH
+- **Duration**: ~90 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +21 tests (1390 passing across 140 files, up from 1369)
+- **Coverage Delta**: Statements 93.24% → 93.11% (-0.13), Branches 86.25% → 86.06% (-0.19), Functions 92.27% → 92.21% (-0.06), Lines 94.47% → 94.36% (-0.11) — new CLI modules are measured, all metrics remain ≥80%
+- **Performance**: `jf --help` now returns in <100 ms; the previous behaviour launched the interactive TUI and never exited (300 s timeout during Cycle 143).
+- **Root Cause**: `src/cli.ts` ignored `process.argv` entirely and always started `InteractiveMode`, so every documented CLI invocation (`jf --help`, `jf session list`, …) hung or started a TUI.
+- **Changes**:
+  - New `src/cli/args.ts`: pure parser built on the SDK `parseArgs` — help, version, prompt, print/json mode, `--continue`, `--session`, `session` namespace, and explicit rejection of unknown options.
+  - New `src/cli/help.ts`: usage and session-usage text.
+  - New `src/cli/session-store.ts`: session listing/details/deletion over the SDK session files, including the SDK-compatible per-project directory encoding.
+  - New `src/cli/run.ts`: command dispatch with injectable dependencies (unit-testable) and stable exit codes.
+  - New `src/cli/dependencies.ts`: production wiring; the runtime is imported lazily so help/version/session commands have no extension side effects.
+  - `src/cli.ts`: parses argv, propagates the exit code, removes the `cli starting...` debug print.
+  - `src/main.ts`: new `createRuntime({ cwd, sessionFile, resume })`; `main()` keeps its previous contract; fixed `main(cwd)` ignoring `cwd` when creating the session manager.
+  - `src/extensions/hooks/auto-continue.ts`: reminder loading is lazy (no import-time side effect), informational output moved to stderr, `/gnpi` typo corrected.
+  - `src/extensions/utils/logger.ts`: added a `stderr` channel so machine-readable stdout stays clean.
+  - `Makefile`: dependency gate now fails when the lockfile changed but is not staged, and stays quiet when it is unchanged.
+  - `README.md`: CLI section now documents the commands that actually exist.
+- **Verification**: `make quality` exits 0 (Gates 1–8, 13–15); `node dist/cli.js --help` exits 0 with usage on stdout and nothing on stderr; `--version` prints 0.0.12; `--bogus` exits 1 with an actionable message; `session list` is project-scoped (7 sessions) while `session list --all` shows 523; `session info <id>` prints metadata; `session delete <id>` refuses without `--yes`; 1390/1390 tests pass; coverage 93.11/86.06/92.21/94.36; `npm audit --audit-level=high` → 0 vulnerabilities.
+- **System Audit (10 dimensions)**: Business logic — CLI contract is explicit, unknown input fails closed. E2E — argv → parse → dispatch → runtime → mode. Concurrency — CLI state is process-local and immutable. DB — N/A. Cache — N/A. Idempotency — `session list/info` are read-only; `delete` requires explicit confirmation. Failure scenarios — unknown flags and missing session ids exit 1 with recovery hints; no hang path remains. Security — stdout is reserved for machine-readable output, diagnostics go to stderr. Scalability — session listing is a bounded directory walk. Observability — every command prints a deterministic result and exit code.
+- **Next**: Add the remaining required documents, migrate the remaining console output calls to the structured logger, and restrict npm package contents.

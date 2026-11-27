@@ -10,6 +10,7 @@ import {
   getAgentDir,
   SessionManager,
   InteractiveMode,
+  type AgentSessionRuntime,
 } from '@earendil-works/pi-coding-agent';
 import type {
   CreateAgentSessionRuntimeFactory,
@@ -88,15 +89,40 @@ export function createRuntimeFactory(): CreateAgentSessionRuntimeFactory {
  * Khởi động agent với cwd tùy chọn
  */
 export async function main(cwd: string = process.cwd()): Promise<void> {
-  const createRuntime = createRuntimeFactory();
+  const runtime = await createRuntime({ cwd });
+  await new InteractiveMode(runtime, {}).run();
+}
 
-  const sessionManager = SessionManager.create(process.cwd());
-  const runtime = await createAgentSessionRuntime(createRuntime, {
+export interface RuntimeOptions {
+  /** Working directory of the agent session. */
+  cwd?: string;
+  /** Explicit session file to resume. */
+  sessionFile?: string;
+  /** Resume the most recent session of the working directory. */
+  resume?: boolean;
+}
+
+/**
+ * Tạo runtime cho CLI, tôn trọng session được yêu cầu resume
+ */
+export async function createRuntime(options: RuntimeOptions = {}): Promise<AgentSessionRuntime> {
+  const cwd = options.cwd ?? process.cwd();
+  const sessionManager = createSessionManager(cwd, options);
+  const runtime = await createAgentSessionRuntime(createRuntimeFactory(), {
     cwd,
     agentDir: getAgentDir(),
     sessionManager,
   });
-
   setCurrentRuntime(runtime);
-  await new InteractiveMode(runtime, {}).run();
+  return runtime;
+}
+
+function createSessionManager(cwd: string, options: RuntimeOptions): SessionManager {
+  if (options.sessionFile) {
+    return SessionManager.open(options.sessionFile);
+  }
+  if (options.resume) {
+    return SessionManager.continueRecent(cwd);
+  }
+  return SessionManager.create(cwd);
 }

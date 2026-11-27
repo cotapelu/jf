@@ -27,11 +27,10 @@ source-hygiene: ## Gate 1: Scan for debug code and hardcoded secrets
 	@echo "✓ Source hygiene OK (secret detection runs in Gate 14)"
 	@true
 
-dependency-check: ## Gate 2: Verify package-lock.json is present and up-to-date
+dependency-check: ## Gate 2: Verify package-lock.json is present and consistent
 	@echo "=== Gate 2: Dependency Freeze ==="
 	@test -f package-lock.json || (echo "❌ package-lock.json missing"; exit 1)
-	@git diff --cached --name-only | grep -q '^package-lock.json$$' || echo "⚠️ package-lock.json not staged (run git add package-lock.json)"
-	@echo "✓ Dependency freeze OK"
+	@if git diff --quiet -- package-lock.json; then echo "✓ Dependency freeze OK (lockfile unchanged)"; elif git diff --cached --quiet -- package-lock.json; then echo "❌ package-lock.json changed but not staged"; exit 1; else echo "✓ Dependency freeze OK (lockfile staged)"; fi
 
 clean-build: ## Gate 3: Production build succeeds
 	@echo "=== Gate 3: Clean Build ==="

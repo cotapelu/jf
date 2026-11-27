@@ -693,3 +693,28 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Impact:** The 10-dimension system audit, edge-case catalogue and release sign-off have no canonical template, so audits are re-invented each cycle.
 - **Plan:** Author the four remaining documents from the GOAL.md sections they mirror, then reference them from the Makefile gates.
 
+## Cycle 145 Weakness Updates (2026-11-27)
+
+### CLI Entry Point Ignored Its Arguments
+- **Severity:** HIGH (resolved in Cycle 145)
+- **Failure mode:** `src/cli.ts` called `main()` without forwarding `process.argv`; `main()` always started the interactive TUI. Every documented command (`jf --help`, `jf session list`) either hung or opened a TUI.
+- **Resolution:** dedicated `src/cli/` layer (parser, help, session store, dispatch, dependencies) with argv parsing, explicit exit codes and a lazily imported runtime; covered by 21 new tests.
+- **Rule for future changes:** a published binary's documented commands need a regression test at the dispatch level, not only at the unit level.
+
+### Import-Time Side Effects
+- **Severity:** MEDIUM (resolved in Cycle 145)
+- **Failure mode:** `auto-continue.ts` loaded `AUTO-CONTINUE.md` and logged to stdout at module import time, polluting every command's stdout (and breaking `--mode json`).
+- **Resolution:** the reminder is now loaded lazily on first use and all informational output goes to stderr through the new `logger.stderr` channel.
+- **Rule for future changes:** modules must not perform I/O or logging at import time; the CLI reserves stdout for command output.
+
+### Session Storage Layout Coupling
+- **Severity:** MEDIUM
+- **Issue:** session files live in `<agentDir>/sessions/--<encoded-cwd>--/*.jsonl`; the CLI replicates that encoding in `src/cli/session-store.ts`.
+- **Impact:** an upstream change to the encoding would silently make `jf session list` empty while the TUI keeps working.
+- **Plan:** keep the encoding helper next to the session store, and re-verify it whenever the Pi SDK is upgraded (dependency batch).
+
+### Console Output Debt (updated)
+- **Severity:** MEDIUM
+- **Issue:** 28 `console.log`/`console.debug` calls remain in production sources (down from 29 after the auto-continue cleanup).
+- **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.
+
