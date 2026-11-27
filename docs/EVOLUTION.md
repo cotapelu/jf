@@ -1560,3 +1560,20 @@ Documentation debt is cleared, so the trajectory moves to **runtime hygiene and 
 ### Anticipated Debt
 - The sign-off checklist records the current cycle's gate evidence; it must be refreshed when a release is actually cut (today the approvals are intentionally pending).
 - The edge-case catalogue references test files by path; renamed test suites will invalidate those references until the catalogue is updated in the same cycle.
+
+## Cycle 148 - Output Hygiene and CLI Resilience (2026-11-27)
+
+### Progress
+- **Output contract**: stdout is reserved for command output; every diagnostic channel (structured logger, extension logger, capability plugins) writes to stderr. Gate 1 enforces it and the test suite locks it in.
+- **CLI resilience**: an early-closing consumer (`| head`) no longer crashes the process with an unhandled EPIPE event.
+- **Regression protection**: `src/tests/logger-hygiene.test.ts` fails the build if a direct `console.log`/`console.debug` reappears in production sources.
+
+### Trajectory Adjustment
+Runtime hygiene is complete, so the trajectory moves to **gate completeness**:
+1. P1 — implement or date-justify the stub gates (integration/contract, license-scan, performance-sanity, load/stress, endurance, spike, chaos, circuit-breaker, retry-backoff, observability, config-validation); an unjustified stub is a false assurance and must be treated as an audit finding.
+2. P2 — migrate the remaining 41 `console.error`/`console.warn` calls to the structured logger for consistent formatting and correlation ids.
+3. P2 — session CLI parity (`create/switch/rename/tag`) and the isolated Pi SDK 1.5.0 → 1.6.1 dependency batch.
+
+### Anticipated Debt
+- The extension logger writes plain text; structured JSON logging for extensions is still opt-in through `PI_LOG_FORMAT=json` on the top-level logger only.
+- `logger.log` remains the only sanctioned stdout channel for extensions; a future refactor should introduce an explicit "presentation" helper for user-facing text so the distinction is enforced by types, not convention.

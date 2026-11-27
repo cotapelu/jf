@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
+import { logger } from './logger.js';
 
 const execAsync = promisify(exec);
 
@@ -100,7 +101,7 @@ async function detectSize(cwd: string, evidence: Record<string, any>): Promise<'
       return 'medium';
     }
   } catch (error) {
-    console.warn('[ProjectProfile] Size detection failed:', error);
+    logger.warn('[ProjectProfile] Size detection failed', { error: String(error) });
     return 'medium'; // default
   }
 }
@@ -153,7 +154,7 @@ async function detectRisk(cwd: string, evidence: Record<string, any>): Promise<'
       return 'low';
     }
   } catch (error) {
-    console.warn('[ProjectProfile] Risk detection failed:', error);
+    logger.warn('[ProjectProfile] Risk detection failed', { error: String(error) });
     // Check for explicit compliance docs as fallback
     try {
       const compliancePath = path.join(cwd, 'docs', 'COMPLIANCE.md');
@@ -241,7 +242,7 @@ async function detectDeployment(cwd: string, evidence: Record<string, any>): Pro
 
     return 'cloud'; // default conservative
   } catch (error) {
-    console.warn('[ProjectProfile] Deployment detection failed:', error);
+    logger.warn('[ProjectProfile] Deployment detection failed', { error: String(error) });
     return 'cloud';
   }
 }
@@ -292,7 +293,7 @@ async function detectTeam(cwd: string, evidence: Record<string, any>): Promise<'
       return 'small';
     }
   } catch (error) {
-    console.warn('[ProjectProfile] Team detection failed:', error);
+    logger.warn('[ProjectProfile] Team detection failed', { error: String(error) });
     return 'small';
   }
 }
@@ -373,7 +374,7 @@ export async function writeProjectProfile(profile: ProjectProfile): Promise<void
 
   const content = generateMarkdown(profile);
   await fs.writeFile(path.join(docsDir, 'PROJECT_PROFILE.md'), content, 'utf-8');
-  console.log('[ProjectProfile] Profile written to docs/PROJECT_PROFILE.md');
+  logger.info('Profile written to docs/PROJECT_PROFILE.md');
 }
 
 /**

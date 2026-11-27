@@ -96,12 +96,12 @@ describe('CommandRegistry', () => {
       expect(readdir).toHaveBeenCalledTimes(1);
     });
 
-    it('should log loaded command count', async () => {
-      const logSpy = vi.spyOn(console, 'log');
+    it('should log loaded command count to stderr', async () => {
+      const writeSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
       readdir.mockResolvedValue([]);
       await registry.initialize();
-      expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/Loaded/));
-      logSpy.mockRestore();
+      expect(writeSpy).toHaveBeenCalledWith(expect.stringMatching(/Loaded/));
+      writeSpy.mockRestore();
     });
 
     it('should handle scan errors gracefully and warn', async () => {

@@ -1,3 +1,5 @@
+import { format } from "node:util";
+
 const logLevel = process.env.PI_LOG_LEVEL as 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal' | undefined;
 const logFormat = process.env.PI_LOG_FORMAT as 'pretty' | 'json' | undefined;
 
@@ -12,9 +14,7 @@ function isEnabled(level: string): boolean {
 function makePrettyLogger(level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal') {
   return (...args: any[]) => {
     if (isEnabled(level)) {
-      const method = level === 'fatal' ? 'error' : level;
-      // @ts-ignore
-      console[method](`[${level.toUpperCase()}]`, ...args);
+      process.stderr.write(`[${level.toUpperCase()}] ${format(...args)}\n`);
     }
   };
 }
@@ -30,7 +30,7 @@ function makeJsonLogger(level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | '
         message: msg,
         ...(rest.length > 0 ? { meta: rest } : {}),
       };
-      console.log(JSON.stringify(entry));
+      process.stderr.write(`${JSON.stringify(entry)}\n`);
     }
   };
 }

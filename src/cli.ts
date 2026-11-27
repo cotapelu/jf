@@ -411,6 +411,9 @@
 
 import { createDefaultDependencies } from './cli/dependencies.js';
 import { runCli } from './cli/run.js';
+import { guardOutputStreams } from './cli/output-guard.js';
+
+guardOutputStreams();
 
 runCli(process.argv.slice(2), createDefaultDependencies())
   .then((exitCode: number) => {

@@ -24,6 +24,7 @@ import { defaultAssistantPrompt } from './prompts/index.js';
 import { setCurrentRuntime } from './runtime-context.js';
 import { registerAllAddon } from './index.js';
 import { detectProjectProfile, writeProjectProfile } from './project-profile.js';
+import { logger } from './logger.js';
 
 /**
  * Tạo runtime factory sử dụng addon đã đăng ký
@@ -36,14 +37,14 @@ export function createRuntimeFactory(): CreateAgentSessionRuntimeFactory {
     try {
       const profile = await detectProjectProfile(cwd);
       await writeProjectProfile(profile);
-      console.log('[JF] Project profile detected:', {
+      logger.info('Project profile detected', {
         size: profile.size,
         risk: profile.risk,
         deployment: profile.deployment,
         team: profile.team,
       });
     } catch (err) {
-      console.warn('[JF] Project profile detection failed:', err);
+      logger.warn('Project profile detection failed', { error: String(err) });
     }
 
     const { tools, extensions: addonExtensions } = registerAllAddon(cwd);

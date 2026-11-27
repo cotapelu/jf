@@ -11,6 +11,7 @@ import { promises as fs } from "fs";
 import path, { dirname, resolve } from "path";
 import { Worker } from "worker_threads";
 import { fileURLToPath } from "url";
+import { logger } from "../../../../utils/logger.js";
 
 // __filename unused
 // __dirname unused
@@ -134,7 +135,7 @@ async function parseFile(cwd: string, fileRel: string): Promise<ParsedFile | nul
     const __filename = fileURLToPath(import.meta.url);
     const __dirname = path.dirname(__filename);
     const workerPath = path.join(__dirname, 'parserWorker.js');
-    console.log('Creating worker:', workerPath);
+    logger.debug(`Creating parser worker: ${workerPath}`);
     ast = await new Promise((resolve, reject) => {
       let worker;
       try {
@@ -146,7 +147,7 @@ async function parseFile(cwd: string, fileRel: string): Promise<ParsedFile | nul
       }
 
       const timeout = setTimeout(() => {
-        console.log('Parser timeout triggered');
+        logger.warn('Parser timeout triggered');
         worker.terminate();
         reject(new Error('Parser timeout after 10000ms'));
       }, 10000);
@@ -155,12 +156,11 @@ async function parseFile(cwd: string, fileRel: string): Promise<ParsedFile | nul
         worker.terminate();
         if (msg.error) reject(new Error(msg.error));
         else {
-          console.log('DEBUG call_graph worker message:', { hasAst: !!msg.ast, astKeys: msg.ast ? Object.keys(msg.ast) : [] });
           resolve(msg.ast);
         }
       });
       worker.on('error', (err) => { console.error('Worker error:', err); reject(new Error(String(err))); });
-      worker.on('exit', (code) => { console.log('Worker exit code:', code, 'timeout?', !!timeout); if (code !== 0 && !timeout) reject(new Error(`Parser worker exited with code ${code}`)); });
+      worker.on('exit', (code) => { logger.debug(`Worker exit code: ${code} (timeout: ${!!timeout})`); if (code !== 0 && !timeout) reject(new Error(`Parser worker exited with code ${code}`)); });
     });
   } catch { return null; }
   const funcs = new Map<string, CallGraphNode>();

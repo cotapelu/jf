@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -204,5 +205,32 @@ describe("cli dispatch", () => {
     await expect(runCli(["--print", "do", "work"], deps)).resolves.toBe(0);
     expect(agentCalls).toHaveLength(1);
     expect(agentCalls[0]?.message).toBe("do work");
+  });
+});
+
+describe("output stream guard", () => {
+  it("treats EPIPE as a normal end of output", async () => {
+    const { isBrokenPipeError, guardOutputStreams } = await import("../cli/output-guard.js");
+    const stream = new EventEmitter();
+    const exits: number[] = [];
+
+    guardOutputStreams([stream], (code) => exits.push(code));
+    stream.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+
+    expect(exits).toEqual([0]);
+    expect(isBrokenPipeError(Object.assign(new Error("x"), { code: "EPIPE" }))).toBe(true);
+  });
+
+  it("reports other stream errors as a failure", async () => {
+    const { isBrokenPipeError, guardOutputStreams } = await import("../cli/output-guard.js");
+    const stream = new EventEmitter();
+    const exits: number[] = [];
+
+    guardOutputStreams([stream], (code) => exits.push(code));
+    stream.emit("error", Object.assign(new Error("EACCES"), { code: "EACCES" }));
+
+    expect(exits).toEqual([1]);
+    expect(isBrokenPipeError(new Error("plain"))).toBe(false);
+    expect(isBrokenPipeError(null)).toBe(false);
   });
 });

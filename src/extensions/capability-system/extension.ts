@@ -15,6 +15,7 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 
 import { createCapabilityDiscoveryCapability } from "./prompt-integration.js";
 import { CapabilityResultRenderComponent, rebuildCapabilityRenderComponent } from "./capability-renderer.js";
+import { logger } from "../utils/logger.js";
 
 // Helper for reducing execute complexity (Cycle 117)
 function populateResultDetails(result: any, cap: any): void {
@@ -86,7 +87,7 @@ function maybeStopInterval(state: any, options: any, context: any): void {
  * Extension factory.
  */
 export default async function capabilitySystemExtension(api: any): Promise<any> {
-  console.log("[CapabilitySystem] Initializing...");
+  logger.info("Capability system initializing...");
 
   const registry = getCapabilityRegistry();
 
@@ -95,8 +96,8 @@ export default async function capabilitySystemExtension(api: any): Promise<any> 
   const loader = customLoader || createPluginLoader({
     pluginsDir: getPluginsPath(),
     watchMode: isDevMode(),
-    onPluginLoaded: (m) => console.log(`[CapabilitySystem] Loaded plugin: ${m.name}`),
-    onPluginUnloaded: (id) => console.log(`[CapabilitySystem] Unloaded: ${id}`)
+    onPluginLoaded: (m) => logger.info(`Loaded plugin: ${m.name}`),
+    onPluginUnloaded: (id) => logger.info(`Unloaded: ${id}`)
   });
 
   // Set global loader only if using default (production) loader
@@ -108,7 +109,7 @@ export default async function capabilitySystemExtension(api: any): Promise<any> 
 
   try {
     const stats = await loader.loadAll();
-    console.log(`[CapabilitySystem] ${stats.totalPlugins} plugins, ${stats.totalCapabilities} capabilities`);
+    logger.info(`${stats.totalPlugins} plugins, ${stats.totalCapabilities} capabilities`);
     if (stats.errors.length) console.warn(stats.errors);
   } catch (err) {
     console.error("[CapabilitySystem] Plugin loading failed:", err);
@@ -119,7 +120,7 @@ export default async function capabilitySystemExtension(api: any): Promise<any> 
   if (!registry.has(discoveryId)) {
     registry.register(createCapabilityDiscoveryCapability());
   } else {
-    console.log('[CapabilitySystem] Discovery capability already registered, skipping');
+    logger.info('Discovery capability already registered, skipping');
   }
   api.registerTool(createCapabilityRouterTool(api));
 
@@ -264,7 +265,7 @@ function handleExecuteError(error: unknown, cap: Capability): any {
 function logCompletion(cap: Capability, duration: number, result: any): void {
   const isError = result?.isError || (result?.content && result.content.some((c: any) => c.text?.includes('❌')));
   const emoji = isError ? "❌" : "✅";
-  console.log(`[CapabilityRouter] ${emoji} ${cap.name} (${cap.id}) completed in ${duration}ms`);
+  logger.info(`Capability ${emoji} ${cap.id} (${cap.name}) completed in ${duration}ms`);
 }
 
 function createExecuteFunction(api: any, registry: any): ToolDefinition['execute'] {

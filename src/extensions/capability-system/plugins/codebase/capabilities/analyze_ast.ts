@@ -11,6 +11,7 @@
 import { Type } from "typebox";
 import { promises as fs } from "fs";
 import { resolveSecurePath } from "../../../../tools/utils/path-security.js";
+import { logger } from "../../../../utils/logger.js";
 import { Worker } from "worker_threads";
 import { fileURLToPath } from "url";
 import path from "path";
@@ -259,11 +260,11 @@ async function parseAST(content: string): Promise<any> {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
   const workerPath = path.join(__dirname, 'parserWorker.js');
-  console.log('Worker absolute path:', workerPath);
+  logger.debug(`Worker absolute path: ${workerPath}`);
   return new Promise((resolve, reject) => {
     const worker = new Worker(workerPath, { workerData: { content } });
     const timeout = setTimeout(() => {
-      console.log('Parser timeout triggered');
+      logger.warn('Parser timeout triggered');
       worker.terminate();
       reject(new Error('Parser timeout after 10000ms'));
     }, 10000);

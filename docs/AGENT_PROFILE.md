@@ -762,3 +762,22 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Severity:** MEDIUM
 - **Issue:** 28 `console.log`/`console.debug` calls remain in production sources.
 - **Plan:** migrate to `src/logger.ts` in small batches — tracked in `docs/TODO.md`.
+
+## Cycle 148 Weakness Updates (2026-11-27)
+
+### Diagnostics Were Mixed Into Machine-Readable stdout
+- **Severity:** HIGH (resolved in Cycle 148)
+- **Failure mode:** 26 `console.log`/`console.debug` calls plus the structured logger wrote to stdout, so `jf --mode json` and any scripted consumer could parse diagnostics as command output.
+- **Resolution:** all production output goes through `src/logger.ts` (stderr) or `src/extensions/utils/logger.ts` (`log` → stdout, everything else → stderr); Gate 1 now fails on any new direct `console.log`/`console.debug`; `src/tests/logger-hygiene.test.ts` locks the rule in.
+- **Rule for future changes:** stdout carries command output only. Diagnostics belong on stderr, structured or tagged, never interleaved into stdout.
+
+### Closed Pipes Crashed The CLI
+- **Severity:** MEDIUM (resolved in Cycle 148)
+- **Failure mode:** `jf session list | head` raised an unhandled `EPIPE` error event on the stdout socket and exited 1 with a Node stack trace.
+- **Resolution:** `src/cli/output-guard.ts` converts EPIPE into exit 0 and any other stream error into exit 1; both paths are unit-tested.
+- **Rule for future changes:** every command that writes to stdout must tolerate an early-closing consumer.
+
+### Console Output Debt (resolved in Cycle 148)
+- **Severity:** MEDIUM (resolved)
+- **Issue:** 28 `console.log`/`console.debug` calls in production sources.
+- **Resolution:** 0 remaining; the source-hygiene gate and the new test suite prevent regressions. 41 `console.error`/`console.warn` calls remain — they already target stderr, but they still bypass the structured logger and are the next cleanup batch.

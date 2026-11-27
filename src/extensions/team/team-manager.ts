@@ -18,6 +18,7 @@ import { AgentWorkspace } from "./agent-workspace.js";
 import { AgentMessageBus } from "./agent-message-bus.js";
 // import { getAgentDir } from "@earendil-works/pi-coding-agent"; // unused
 import { SharedWorkspace, type WorkspaceEntry } from "./workspace.js";
+import { logger } from "../utils/logger.js";
 import { createTeamOpsTool } from "./team-ops-tool.js";
 import { TaskManager } from "./task-manager.js";
 import { AgentMonitor } from "./agent-monitor.js";
@@ -888,13 +889,13 @@ export class TeamRegistry {
 
   register(teamId: string, team: AgentTeam): void {
     this.teams.set(teamId, team);
-    console.log(`[TeamRegistry] Registered team ${teamId}`);
+    logger.info(`Registered team ${teamId}`);
   }
 
   unregister(teamId: string): void {
     this.clearAutoDisposeTimer(teamId);
     this.teams.delete(teamId);
-    console.log(`[TeamRegistry] Unregistered team ${teamId}`);
+    logger.info(`Unregistered team ${teamId}`);
   }
 
   get(teamId: string): AgentTeam | undefined {
@@ -937,7 +938,7 @@ export class TeamRegistry {
       try {
         await team.dispose();
         this.unregister(teamId);
-        console.log(`[TeamRegistry] Auto-disposed team ${teamId} after inactivity`);
+        logger.info(`Auto-disposed team ${teamId} after inactivity`);
       } catch (e) {
         console.error(`[TeamRegistry] Failed to auto-dispose team ${teamId}:`, e);
       }

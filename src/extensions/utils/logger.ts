@@ -3,11 +3,15 @@
 /**
  * Simple Logger for Extensions
  *
- * Lightweight wrapper around console.log/error/warn.
- * Avoids dependency on external logging library.
+ * Lightweight wrapper around stdout/stderr, no external logging dependency.
+ *
+ * Channel contract:
+ * - `log` writes to stdout and is reserved for intentional user-facing output.
+ * - `info`, `debug`, `warn`, `error` and `stderr` write to stderr, so machine-readable
+ *   stdout (for example `jf --mode json`) is never polluted by diagnostics.
  */
 
-// type LogLevel = 'log' | 'error' | 'warn' | 'info' | 'debug'; // unused
+import { format } from "node:util";
 
 interface Logger {
   log: (...args: any[]) => void;
@@ -19,19 +23,25 @@ interface Logger {
   stderr: (...args: any[]) => void;
 }
 
+function render(prefix: string, args: any[]): string {
+  return `${prefix}${format(...args)}\n`;
+}
+
 /**
  * Create a logger instance.
  * Can prefix messages with a tag for easier filtering.
  */
 export function createLogger(tag?: string): Logger {
-  const prefix = tag ? `[${tag}]` : '';
+  const prefix = tag ? `[${tag}] ` : "";
+  const writeOut = (...args: any[]) => process.stdout.write(render(prefix, args));
+  const writeErr = (...args: any[]) => process.stderr.write(render(prefix, args));
   return {
-    log: (...args: any[]) => { if (prefix) console.log(prefix, ...args); else console.log(...args); },
-    error: (...args: any[]) => { if (prefix) console.error(prefix, ...args); else console.error(...args); },
-    warn: (...args: any[]) => { if (prefix) console.warn(prefix, ...args); else console.warn(...args); },
-    info: (...args: any[]) => { if (prefix) console.info(prefix, ...args); else console.info(...args); },
-    debug: (...args: any[]) => { if (prefix) console.debug(prefix, ...args); else console.debug(...args); },
-    stderr: (...args: any[]) => { if (prefix) console.error(prefix, ...args); else console.error(...args); }
+    log: writeOut,
+    error: writeErr,
+    warn: writeErr,
+    info: writeErr,
+    debug: writeErr,
+    stderr: writeErr,
   };
 }
 

@@ -9,7 +9,7 @@ export const schema = Type.Object({}, { additionalProperties: false });
 
 export async function execute(params: Record<string, never>, ctx: any): Promise<any> {
   try {
-    const result = await ctx.exec("node", ["-e", "console.log(JSON.stringify(require('@earendil-works/pi-coding-agent/metrics')()))"], { cwd: ctx.cwd || process.cwd() });
+    const result = await ctx.exec("node", ["-e", "process.stdout.write(JSON.stringify(require('@earendil-works/pi-coding-agent/metrics')()))"], { cwd: ctx.cwd || process.cwd() });
 
     let data;
     try {

@@ -20,6 +20,7 @@ import type {
 } from "./types/command-module.js";
 import { CommandExecutor } from "./command-executor.js";
 import { resolveRuntimeModulePath } from "../runtime-module.js";
+import { logger } from "../utils/logger.js";
 import { DEFAULT_MASTER_TOOL_OPTIONS } from "./types/command-module.js";
 import type { ExecutionContext } from "./command-executor.js";
 
@@ -69,7 +70,7 @@ export class CommandRegistry {
         }
       }
       this.isInitialized = true;
-      console.log(`[CommandRegistry] Loaded ${this.executor.listCommands().length} commands`);
+      logger.info(`Loaded ${this.executor.listCommands().length} commands`);
     } catch (error) {
       console.error("[CommandRegistry] Failed to initialize:", error);
       throw error;

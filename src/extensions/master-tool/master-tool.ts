@@ -36,6 +36,7 @@ import type {
 import { Text } from "@earendil-works/pi-tui";
 import { CommandRegistry } from "./command-registry.js";
 import { DEFAULT_MASTER_TOOL_OPTIONS } from "./types/command-module.js";
+import { logger } from "../utils/logger.js";
 
 // ============================================================================
 // 1. GLOBAL REGISTRY (singleton per extension instance)
@@ -375,7 +376,7 @@ function handleReloadCommand(registry: CommandRegistry): AgentToolResult<any> {
   registry.clearCache();
   // Re-scan commands
   registry.ensureInitialized().then(() => {
-    console.log("[MasterTool] Commands reloaded");
+    logger.info("Commands reloaded");
   });
 
   return {

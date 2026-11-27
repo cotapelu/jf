@@ -22,6 +22,7 @@ import promptHookExtension from "./prompt-hooks/index.js";
 
 // Import master-tool extension
 import { registerMasterTool } from "./master-tool/index.js";
+import { logger } from "./utils/logger.js";
 
 
 import piclawHeader from "./piclaw-header.js";
@@ -95,7 +96,7 @@ export default async function extensionsAggregator(api: import("@earendil-works/
   // Register master-tool extension
   try {
     registerMasterTool(api);
-    console.log(`[Extensions] Registered master-tool extension`);
+    logger.info('Registered master-tool extension');
   } catch (err) {
     console.error('[Extensions] Failed to register master-tool:', err);
   }

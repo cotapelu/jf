@@ -22,8 +22,8 @@ quality-gates: source-hygiene dependency-check clean-build artifact-verify stati
 source-hygiene: ## Gate 1: Scan for debug code and hardcoded secrets
 	@echo "=== Gate 1: Source Hygiene ==="
 	@! grep -rEn '^[[:space:]]*debugger[[:space:]]*;?[[:space:]]*$$' src/ 2>/dev/null || (echo "❌ debugger statement found in source"; exit 1)
-	@COUNT=$$(grep -rE 'console\.(log|debug)\(' src/ 2>/dev/null | grep -v '\.test\.ts' | wc -l); if [ "$$COUNT" -gt 0 ]; then echo "⚠️  $$COUNT console output call(s) in production sources (logger migration tracked in docs/TODO.md)"; fi
-	@COUNT=$$(grep -rE 'TODO|FIXME|XXX|HACK' src/ --include='*.ts' 2>/dev/null | grep -v '\.test\.ts' | wc -l); if [ "$$COUNT" -gt 0 ]; then echo "⚠️  $$COUNT TODO/FIXME/XXX/HACK marker(s) in source"; fi
+	@! grep -rEn 'console\.(log|debug)\(' src/ --include='*.ts' 2>/dev/null | grep -v '\.test\.ts' | grep -v '__tests__/' | grep -q . || (echo "❌ console.log/console.debug found in production sources (use src/logger.ts or src/extensions/utils/logger.ts)"; exit 1)
+	@COUNT=$$(grep -rE 'TODO|FIXME|XXX|HACK' src/ --include='*.ts' 2>/dev/null | grep -v '\.test\.ts' | grep -v '__tests__/' | wc -l); if [ "$$COUNT" -gt 0 ]; then echo "⚠️  $$COUNT TODO/FIXME/XXX/HACK marker(s) in source"; fi
 	@echo "✓ Source hygiene OK (secret detection runs in Gate 14)"
 	@true
 

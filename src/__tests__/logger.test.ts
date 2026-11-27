@@ -1,5 +1,18 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
+type WriteSpy = ReturnType<typeof vi.spyOn>;
+
+function captureWrites(): { stdout: WriteSpy; stderr: WriteSpy } {
+  return {
+    stdout: vi.spyOn(process.stdout, 'write').mockImplementation(() => true),
+    stderr: vi.spyOn(process.stderr, 'write').mockImplementation(() => true),
+  };
+}
+
+function writtenText(spy: WriteSpy): string {
+  return spy.mock.calls.map((call) => String(call[0])).join('');
+}
+
 describe('logger module', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -12,14 +25,13 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { stdout, stderr } = captureWrites();
 
     logger.info('test');
     logger.error('err');
 
-    expect(infoSpy).not.toHaveBeenCalled();
-    expect(errorSpy).not.toHaveBeenCalled();
+    expect(stdout).not.toHaveBeenCalled();
+    expect(stderr).not.toHaveBeenCalled();
   });
 
   it('should enable only exact log level', async () => {
@@ -27,14 +39,13 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const { stdout, stderr } = captureWrites();
 
     logger.warn('warn msg');
     logger.info('info msg');
 
-    expect(warnSpy).toHaveBeenCalledWith('[WARN]', 'warn msg');
-    expect(infoSpy).not.toHaveBeenCalled();
+    expect(writtenText(stderr)).toBe('[WARN] warn msg\n');
+    expect(stdout).not.toHaveBeenCalled();
   });
 
   it('should use pretty format by default', async () => {
@@ -42,9 +53,11 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const { stdout, stderr } = captureWrites();
     logger.info('hello');
-    expect(infoSpy).toHaveBeenCalledWith('[INFO]', 'hello');
+
+    expect(writtenText(stderr)).toBe('[INFO] hello\n');
+    expect(stdout).not.toHaveBeenCalled();
   });
 
   it('should use JSON format when PI_LOG_FORMAT=json', async () => {
@@ -53,11 +66,11 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { stdout, stderr } = captureWrites();
     logger.debug('msg', { key: 'value' });
 
-    const jsonStr = logSpy.mock.calls[0][0];
-    const parsed = JSON.parse(jsonStr);
+    expect(stdout).not.toHaveBeenCalled();
+    const parsed = JSON.parse(writtenText(stderr));
     expect(parsed.level).toBe('debug');
     expect(parsed.message).toBe('msg');
     expect(parsed.meta).toEqual([{ key: 'value' }]);
@@ -70,22 +83,22 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { stderr } = captureWrites();
     logger.info('simple');
 
-    const jsonStr = logSpy.mock.calls[0][0];
-    const parsed = JSON.parse(jsonStr);
+    const parsed = JSON.parse(writtenText(stderr));
     expect(parsed.meta).toBeUndefined();
   });
 
-  it('should map fatal to console.error', async () => {
+  it('should map fatal to an error level entry', async () => {
     process.env.PI_LOG_LEVEL = 'fatal';
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { stderr } = captureWrites();
     logger.fatal('fatal error');
-    expect(errorSpy).toHaveBeenCalledWith('[FATAL]', 'fatal error');
+
+    expect(writtenText(stderr)).toBe('[FATAL] fatal error\n');
   });
 
   it('should handle error level correctly', async () => {
@@ -93,9 +106,10 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { stderr } = captureWrites();
     logger.error('error msg');
-    expect(errorSpy).toHaveBeenCalledWith('[ERROR]', 'error msg');
+
+    expect(writtenText(stderr)).toBe('[ERROR] error msg\n');
   });
 
   it('should handle trace level correctly', async () => {
@@ -103,8 +117,20 @@ describe('logger module', () => {
     vi.resetModules();
     const { logger } = await import('../logger.js');
 
-    const traceSpy = vi.spyOn(console, 'trace').mockImplementation(() => {});
+    const { stderr } = captureWrites();
     logger.trace('trace msg');
-    expect(traceSpy).toHaveBeenCalledWith('[TRACE]', 'trace msg');
+
+    expect(writtenText(stderr)).toBe('[TRACE] trace msg\n');
+  });
+
+  it('should never write to stdout', async () => {
+    process.env.PI_LOG_LEVEL = 'info';
+    vi.resetModules();
+    const { logger } = await import('../logger.js');
+
+    const { stdout } = captureWrites();
+    logger.info('stdout must stay clean');
+
+    expect(stdout).not.toHaveBeenCalled();
   });
 });
