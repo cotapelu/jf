@@ -5960,6 +5960,27 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 160 - Session Operations Refactor - 2026-11-28 01:20 UTC
+- **Type**: R (Refactor)
+- **Priority**: MEDIUM
+- **Duration**: ~45 minutes
+- **Status**: ✅ Success
+- **Test Delta**: 0 new tests (1642 passing across 161 files) — the refactor is covered by the existing session suites (`session-status`, `session-tag`, `session-handoff-operations`, `session-cleanup`, `session-list`, `session-rename`, `session-delete`, `src/tools/session/__tests__/`).
+- **Coverage Delta**: Statements 89.93% → **89.96%**, Branches 81.57% → **81.56%**, Functions 90.10% → **90.18%**, Lines 91.12% → **91.15%** (the new formatting helpers are covered by the existing tests).
+- **Budget Delta**: function-length violations 124 → **110** (14 violations removed), complexity violations 23 → **22**; the constants in `src/tools/release/quality-budget.ts` were lowered to 110/22 in the same cycle. The lint warnings dropped from 147 to **132**.
+- **Root Causes Addressed**: every operation of the session tool was a single long function: `operationInfo` (43 lines), `operationPrepareChild` (41), `operationChildWrite` (38), `operationParentRead` (34), `operationDiagnostics` (35), `operationTag` (31, complexity 11), `operationStatus` (30), `operationCleanup` (29), `operationExport` (28), `operationHistory` (26) and `operationCreate` (21). The text formatting, the validation and the result building were mixed in one body, which made every change risky.
+- **Changes**:
+  - New `src/tools/session/operations/format.ts`: one formatter per operation (`formatSessionInfo`, `formatSessionStatus`, `formatDiagnostics`, `formatHistoryEntry`, `formatTagResult`, `sessionDetails`, `sessionSummary`) plus the `SystemMetrics` type.
+  - `info.ts`, `status.ts`, `diagnostics.ts`, `history.ts`, `tag.ts`, `export.ts`, `cleanup.ts`, `create.ts`: the formatting and the details moved into helpers, the validation moved into guard helpers (`resolveTagRequest`, `statusDetails`, `cleanupMessage`, `cleanupDetails`, `createDetails`), and the result building is now a flat object.
+  - `handoff.ts`: the contract file is built from `formatContractSections` (with `formatAllowedFiles` and `formatDoneCriteria`), the status files from `pendingStatus`, `completedStatus` and `completedByParentStatus`, the child session from `createContractChild`, the artifacts from `writeChildArtifacts` and `readChildArtifactsOrFail`, and the details from `prepareDetails`, `childWriteDetails` and `parentReadDetails`.
+  - The output of every operation is **byte-identical** to the previous implementation: the formatters reproduce the same lines in the same order, and the existing session suites assert the content and the details.
+- **Verification**: `npm run lint` → 0 errors, 132 warnings (down from 147); `npm run typecheck` → clean; 1642/1642 tests pass; the session suites pass on their own (60 tests); `make all-gates` → exit 0 (72 ✓ lines); coverage 89.96/81.56/90.18/91.15; the quality budget reports 110/110 and 22/22; no file under `src/tools/session/operations/` reports a function-length or complexity warning any more.
+- **System Audit (10 dimensions)**: Business logic — every operation returns the same content and the same details as before; only the internal structure changed. E2E — the session tool router still dispatches to the same operations; the existing end-to-end session suites pass. Concurrency — the operations keep using the manager mutex; the refactor introduces no shared state. DB — N/A. Cache — N/A. Idempotency — `cleanup` keeps its dry-run semantics, `tag` keeps its add/remove semantics. Failure scenarios — the error messages of the guard clauses are unchanged ("No active session and no sessionId provided", "Tags are required for tag operation", "sessionId is required for parent_read"). Security — the contract file still carries the mission, the allowed files and the done criteria; the export path still uses the sanitised session name. Scalability — the formatters are pure functions; no I/O moved. Observability — the details of every operation are unchanged, so the tooling that reads them keeps working.
+- **Next**: `src/extensions/capability-system/plugins/git/capabilities/status.ts` (57 lines, complexity 13), `src/main.ts` `createRuntimeFactory` (45 lines) and `src/extensions/master-tool/commands/git/status.ts` (51 lines), then lower the budget constants again.
+
+
+---
+
 ## Cycle 159 - Capability System Refactor And First Test Coverage - 2026-11-28 00:35 UTC
 - **Type**: R (Refactor) + T (Test) + B (Bug Fix)
 - **Priority**: HIGH

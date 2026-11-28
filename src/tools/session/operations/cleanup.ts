@@ -46,6 +46,34 @@ async function deleteFiles(files: string[], dryRun: boolean, mgr: MultiSessionMa
   return files.length;
 }
 
+/** The message of the cleanup operation. */
+function cleanupMessage(
+  dry: boolean,
+  deletedCount: number,
+  params: { olderThanDays?: number; keepCount?: number }
+): string {
+  if (!dry) return `✅ Cleanup complete: deleted ${deletedCount} session files.`;
+  return `🧹 Cleanup dry-run: would delete ${deletedCount} session files (older than ${params.olderThanDays} days, keep most recent ${params.keepCount ?? 100}).`;
+}
+
+/** The details of the cleanup operation. */
+function cleanupDetails(
+  dry: boolean,
+  deletedCount: number,
+  filesConsidered: number,
+  toDelete: string[]
+) {
+  const names = toDelete.map((file) => path.basename(file));
+  return {
+    operation: 'cleanup',
+    dryRun: dry,
+    filesConsidered,
+    ...(dry
+      ? { filesToDelete: deletedCount, deletionCandidates: names }
+      : { filesDeleted: deletedCount, deletedFiles: names }),
+  };
+}
+
 export async function operationCleanup(
   mgr: MultiSessionManager,
   params: { olderThanDays?: number; keepCount?: number; dryRun?: boolean }
@@ -62,18 +90,8 @@ export async function operationCleanup(
   const deletedCount = await deleteFiles(toDelete, params.dryRun ?? false, mgr);
 
   const dry = params.dryRun === true;
-  const content = dry
-    ? `🧹 Cleanup dry-run: would delete ${deletedCount} session files (older than ${params.olderThanDays} days, keep most recent ${params.keepCount ?? 100}).`
-    : `✅ Cleanup complete: deleted ${deletedCount} session files.`;
   return {
-    content: [{ type: 'text', text: content }],
-    details: {
-      operation: 'cleanup',
-      dryRun: dry,
-      filesConsidered: fileStats.length,
-      ...(dry
-        ? { filesToDelete: deletedCount, deletionCandidates: toDelete.map((f) => path.basename(f)) }
-        : { filesDeleted: deletedCount, deletedFiles: toDelete.map((f) => path.basename(f)) }),
-    },
+    content: [{ type: 'text', text: cleanupMessage(dry, deletedCount, params) }],
+    details: cleanupDetails(dry, deletedCount, fileStats.length, toDelete),
   };
 }

@@ -1,4 +1,21 @@
 import type { MultiSessionManager } from '../manager.js';
+import { formatSessionStatus, sessionSummary } from './format.js';
+
+/** The details of the status operation. */
+function statusDetails(
+  active: ReturnType<MultiSessionManager['getActive']>,
+  root: ReturnType<MultiSessionManager['getRoot']>,
+  children: ReturnType<MultiSessionManager['getChildren']>,
+  diagnostics: ReturnType<MultiSessionManager['getDiagnostics']>
+) {
+  return {
+    operation: 'status',
+    diagnostics,
+    activeSession: sessionSummary(active),
+    rootSession: sessionSummary(root),
+    children: children.map((c) => ({ id: c.id, name: c.name })),
+  };
+}
 
 export function operationStatus(mgr: MultiSessionManager) {
   const active = mgr.getActive();
@@ -10,24 +27,9 @@ export function operationStatus(mgr: MultiSessionManager) {
     content: [
       {
         type: 'text',
-        text:
-          `📊 Session Status:\n` +
-          `Active Session: ${active?.id ?? 'none'} ${active?.name ? `("${active.name}")` : ''}\n` +
-          `Root Session: ${root?.id ?? 'none'}\n` +
-          `Total Sessions: ${diagnostics.totalSessions}\n` +
-          `Children: ${children.length}\n` +
-          `Disposed: ${diagnostics.disposedCount}\n` +
-          `History Entries: ${diagnostics.historySize}`,
+        text: formatSessionStatus(active, root, children.length, diagnostics),
       },
     ],
-    details: {
-      operation: 'status',
-      diagnostics,
-      activeSession: active
-        ? { id: active.id, name: active.name, filePath: active.filePath }
-        : null,
-      rootSession: root ? { id: root.id, name: root.name, filePath: root.filePath } : null,
-      children: children.map((c) => ({ id: c.id, name: c.name })),
-    },
+    details: statusDetails(active, root, children, diagnostics),
   };
 }

@@ -1682,6 +1682,25 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 160 - Session Operations Refactor (2026-11-28)
+
+### Progress
+- **Sixth budget paydown**: the function-length budget dropped from 124 to 110 and the complexity budget from 23 to 22 — fourteen violations removed in one cycle, the largest single paydown so far.
+- **The session tool is now modular**: the formatters live in `src/tools/session/operations/format.ts`, the validation in guard helpers, and the operations themselves are short and flat.
+- **The lint warnings dropped** from 147 to 132.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/capability-system/plugins/git/capabilities/status.ts` (57 lines, complexity 13), `src/extensions/master-tool/commands/git/status.ts` (51 lines), `src/main.ts` `createRuntimeFactory` (45 lines) and `src/extensions/master-tool/commands/master_tool/stats.ts` (49 lines) are the largest remaining functions.
+2. P2 — add `src/tests/session-operations.test.ts` so the whole session operation contract is visible in one file.
+3. P2 — lower the budget constants after each batch.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The git status capability (`plugins/git/capabilities/status.ts`) is the largest remaining offender and mixes the git calls, the parsing and the formatting.
+- The master-tool commands (`commands/git/status.ts`, `commands/master_tool/stats.ts`, `commands/dev/test.ts`) follow the same pattern as the session operations and can use the same treatment.
+- The operations still rely on the `MultiSessionManager` type through `any` casts in a few places (`cleanup.ts` reads `runtime.services`); the type could be narrowed.
+
+
 ## Cycle 159 - Capability System Refactor And First Test Coverage (2026-11-28)
 
 ### Progress

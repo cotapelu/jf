@@ -1,13 +1,22 @@
 import type { MultiSessionManager } from '../manager.js';
+import { formatHistoryEntry } from './format.js';
+
+type HistoryEntry = ReturnType<MultiSessionManager['getHistory']>[number];
+
+/** The serialisable form of one history entry. */
+function historyDetails(entry: HistoryEntry) {
+  return {
+    timestamp: entry.timestamp.toISOString(),
+    operation: entry.operation,
+    sessionId: entry.sessionId,
+    details: entry.details,
+  };
+}
 
 export function operationHistory(mgr: MultiSessionManager, params: { limit?: number }) {
   const limit = params.limit ?? 20;
   const history = mgr.getHistory(limit);
-
-  const lines = history.map(
-    (h) =>
-      `${h.timestamp.toLocaleTimeString()} [${h.operation}] ${h.sessionId} - ${JSON.stringify(h.details)}`
-  );
+  const lines = history.map(formatHistoryEntry);
 
   return {
     content: [
@@ -19,12 +28,7 @@ export function operationHistory(mgr: MultiSessionManager, params: { limit?: num
     details: {
       operation: 'history',
       count: history.length,
-      entries: history.map((h) => ({
-        timestamp: h.timestamp.toISOString(),
-        operation: h.operation,
-        sessionId: h.sessionId,
-        details: h.details,
-      })),
+      entries: history.map(historyDetails),
     },
   };
 }

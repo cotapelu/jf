@@ -897,6 +897,20 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 160 Weakness Updates (2026-11-28)
+
+### Every Session Operation Was One Long Function
+- **Severity:** MEDIUM (resolved in Cycle 160)
+- **Failure mode:** the eleven session operations mixed validation, formatting and result building in a single body of 21 to 43 lines. The tag operation also had a complexity of 11. A change to one message meant touching the whole body, and the risk of a regression grew with every operation.
+- **Resolution:** the formatting moved into `src/tools/session/operations/format.ts` and the validation into guard helpers; every operation is now at most 20 lines and at most a complexity of 10, and the output stayed byte-identical.
+- **Rule for future changes:** a new session operation follows the same shape — validate, delegate to a formatter, return a flat result.
+
+### The Session Tool Had No Domain-Level Test File
+- **Severity:** LOW (open)
+- **Failure mode:** the session operations are covered by eight scattered suites (`src/tests/session-*.test.ts`) and two suites under `src/tools/session/__tests__/`; a reader cannot see the full contract of the operations in one place.
+- **Plan:** add `src/tests/session-operations.test.ts` that runs every operation against one fake manager and pins the content and the details of each result.
+
+
 ## Cycle 159 Weakness Updates (2026-11-28)
 
 ### The Capability System Was The Core Of The Architecture And Was Untested
