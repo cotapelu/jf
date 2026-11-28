@@ -5960,6 +5960,32 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 162 - SDK Entry Point And Master-Tool Command Refactor - 2026-11-28 02:55 UTC
+- **Type**: R (Refactor) + T (Test)
+- **Priority**: HIGH
+- **Duration**: ~55 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +10 tests (1660 passing across 163 files, up from 1650)
+- **Coverage Delta**: Statements 90.01% → **90.05%**, Branches 81.58% → **81.59%**, Functions 90.25% → **90.26%**, Lines 91.20% → **91.19%**
+- **Budget Delta**: function-length violations 107 → **101** (six violations removed), complexity unchanged at 21; the constants in `src/tools/release/quality-budget.ts` were lowered to 101/21 in the same cycle. The lint warnings dropped from 128 to **122**.
+- **Root Causes Addressed**:
+  - `src/main.ts` — the **entry point of the SDK** — built the whole runtime in a 45-line closure with no test at all: the profile detection, the service options, the session options and the result assembly were in one body.
+  - `src/extensions/master-tool/commands/git/status.ts` — `execute` was 51 lines and mixed the git call, the parsing, the formatting and the two error paths; `renderResult` was 31 lines with three near-identical file sections.
+  - `src/extensions/master-tool/commands/master_tool/stats.ts` — `execute` was 49 lines with three output formats inline.
+  - `src/extensions/capability-system/capability-renderer.ts` — `rebuildCapabilityRenderComponent` was 27 lines.
+- **Changes**:
+  - New `src/tests/main-runtime.test.ts` (10 tests) — a characterization suite for the runtime factory written **before** the refactor: the profile is detected and written, a profile failure is **not** fatal, the addon tools and extensions reach the services and the session, a result without a session is rejected, the diagnostics are forwarded, and `createRuntime` selects the right session manager (create / open / continueRecent) and the agent directory.
+  - `src/main.ts` split into `detectAndWriteProfile`, `buildServicesOptions`, `buildSessionOptions`, `assembleRuntime` and the result helpers; the factory is now a 15-line orchestration function. The SDK types are preserved through derived types (`AgentServices`, `ExtensionFactories`) instead of `any` casts.
+  - `commands/git/status.ts`: `runGitStatus`, `buildStatusData`, `buildOutput`, `successResult`, `failedResult` and `errorResult` split the command; the renderer now uses one `renderFileSection` helper with the `MAX_LISTED_FILES` constant instead of three duplicated blocks.
+  - `commands/master_tool/stats.ts`: the report moved into `formatStats` with `formatCommandStats` and `formatRecentErrors`, and the three output formats are selected by `formatStatsByFormat`.
+  - `capability-renderer.ts`: the content extraction moved into `resultOutput` and the timing line into `buildTimingLine`.
+- **Verification**: `npm run lint` → 0 errors, 122 warnings (down from 128); `npm run typecheck` → clean; 1660/1660 tests pass; the master-tool suites pass on their own (16 tests) and the capability-system suite (25 tests); `make all-gates` → exit 0 (72 ✓ lines); coverage 90.05/81.59/90.26/91.19; the quality budget reports 101/101 and 21/21.
+- **System Audit (10 dimensions)**: Business logic — the factory still detects the profile, registers the addon, creates the services and the session and returns the same runtime object; the commands return the same stdout and the same data. E2E — the runtime factory is exercised through its public `createRuntimeFactory()` and `createRuntime()` entry points with a mocked SDK. Concurrency — no new shared state; the profile detection keeps its own try/catch. DB — N/A. Cache — N/A. Idempotency — `createRuntime` still creates a fresh session manager per call. Failure scenarios — a failing profile detection, a missing session in the SDK result, a failing git call, a missing registry and a thrown error are all covered. Security — the git command keeps its fixed argument list and the signal; the addon tools are passed through unchanged. Scalability — the helpers are pure functions, the I/O stays where it was. Observability — the diagnostics of the services are still forwarded; the profile failure is still logged as a warning.
+- **Next**: `src/extensions/master-tool/commands/dev/test.ts` (44 lines, complexity 12), `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30), `src/extensions/tools/bash-actions.ts` (`checkFieldTypes` 27 lines with a complexity of 17), then lower the budget constants again.
+
+
+---
+
 ## Cycle 161 - Git Status Capability Bug Fix And Capability-System Paydown - 2026-11-28 02:05 UTC
 - **Type**: B (Bug Fix) + R (Refactor) + T (Test)
 - **Priority**: HIGH

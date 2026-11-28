@@ -93,46 +93,64 @@ function formatRegistered(stats: any): string[] {
   ];
 }
 
+/** The per command statistics lines. */
+function formatCommandStats(commandStats: any[]): string[] {
+  return commandStats.map((cs: any) =>
+    `  ${cs.command}: ${cs.count} execs, avg ${cs.avgDuration.toFixed(2)}ms`
+  );
+}
+
+/** The recent errors of the report. */
+function formatRecentErrors(recentErrors: any[]): string[] {
+  if (recentErrors.length === 0) return ['  (none)'];
+  return recentErrors.map((e: any) => `  ${e.command}: ${e.count} errors – ${e.error}`);
+}
+
+/** The human readable statistics report. */
+function formatStats(stats: any): string {
+  const lines = [
+    '📊 CommandExecutor Statistics',
+    '',
+    `Registered commands: ${stats.registeredCommands}`,
+    `Total executions: ${stats.totalExecutions}`,
+    `Success rate: ${stats.successRate}%`,
+    '',
+    'Command Stats (count, avg ms):',
+    ...formatCommandStats(stats.commandStats),
+    '',
+    `Cache: ${stats.cacheStats.size} entries, ${stats.cacheStats.hits} hits, ${stats.cacheStats.misses} misses`,
+    '',
+    'Recent Errors (top 10):',
+    ...formatRecentErrors(stats.recentErrors)
+  ];
+  return lines.join('\n');
+}
+
+/** The statistics in the requested format. */
+function formatStatsByFormat(stats: any, format: string): string {
+  if (format === 'json') return JSON.stringify(stats, null, 2);
+  if (format === 'prometheus') return formatPrometheus(stats).join('\n');
+  return formatStats(stats);
+}
+
+/** The result of a missing registry. */
+function unavailableResult(): CommandResult {
+  return {
+    code: 1,
+    stdout: '',
+    stderr: 'Command registry not initialized',
+    data: { error: 'registry_unavailable' }
+  };
+}
+
 export async function execute(args: any, _cwd: string, _signal: any, _ctx: any): Promise<CommandResult> {
   try {
     const registry = getRegistry();
     if (!registry) {
-      return {
-        code: 1,
-        stdout: '',
-        stderr: 'Command registry not initialized',
-        data: { error: 'registry_unavailable' }
-      };
+      return unavailableResult();
     }
     const stats = registry.getStats();
-    if (args.format === 'json') {
-      return { code: 0, stdout: JSON.stringify(stats, null, 2), stderr: '' };
-    }
-    if (args.format === 'prometheus') {
-      const lines = formatPrometheus(stats);
-      return { code: 0, stdout: lines.join('\n'), stderr: '' };
-    }
-    const lines = [
-      '📊 CommandExecutor Statistics',
-      '',
-      `Registered commands: ${stats.registeredCommands}`,
-      `Total executions: ${stats.totalExecutions}`,
-      `Success rate: ${stats.successRate}%`,
-      '',
-      'Command Stats (count, avg ms):',
-      ...stats.commandStats.map((cs: any) => 
-        `  ${cs.command}: ${cs.count} execs, avg ${cs.avgDuration.toFixed(2)}ms`
-      ),
-      '',
-      `Cache: ${stats.cacheStats.size} entries, ${stats.cacheStats.hits} hits, ${stats.cacheStats.misses} misses`,
-      '',
-      'Recent Errors (top 10):',
-      ...(stats.recentErrors.length > 0 
-        ? stats.recentErrors.map((e: any) => `  ${e.command}: ${e.count} errors – ${e.error}`) 
-        : ['  (none)'])
-    ];
-    const output = lines.join('\n');
-    return { code: 0, stdout: output, stderr: '' };
+    return { code: 0, stdout: formatStatsByFormat(stats, args.format), stderr: '' };
   } catch (err: any) {
     return {
       code: 1,

@@ -897,6 +897,21 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 162 Weakness Updates (2026-11-28)
+
+### The SDK Entry Point Had No Test
+- **Severity:** HIGH (resolved in Cycle 162)
+- **Failure mode:** `src/main.ts` wires the profile detection, the addon registration, the SDK services and the SDK session in one 45-line closure. Nothing tested it, so a change in the SDK contract (the options of `createAgentSessionServices`, the shape of the session result) would only surface at runtime, with the user waiting.
+- **Resolution:** `src/tests/main-runtime.test.ts` pins the behaviour of the factory and of `createRuntime` against a mocked SDK, and the factory is now a short orchestration function over five helpers.
+- **Rule for future changes:** the SDK entry point keeps a mocked-SDK suite; every new option of the SDK must be asserted there.
+
+### Three Duplicated Report Sections In The Git Renderer
+- **Severity:** LOW (resolved in Cycle 162)
+- **Failure mode:** `renderResult` of the git status command repeated the same "list the first five files, else report the rest" block three times (staged, unstaged, untracked). A change to the limit or to the wording had to be made three times.
+- **Resolution:** one `renderFileSection` helper with the `MAX_LISTED_FILES` constant.
+- **Rule for future changes:** a repeated block of five lines or more is extracted — the duplication gate of the quality checklist applies to the renderers as well.
+
+
 ## Cycle 161 Weakness Updates (2026-11-28)
 
 ### A User-Facing Capability Misreported The Working Tree

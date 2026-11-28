@@ -65,6 +65,72 @@ function processEntries(lines: string[]): { staged: string[]; unstaged: string[]
   return { staged, unstaged, untracked };
 }
 
+/** Run git status through the tool context. */
+async function runGitStatus(
+  cwd: string,
+  signal: AbortSignal | undefined,
+  ctx: any
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return await ctx?.exec?.('git', ['status', '--porcelain', '--branch'], { cwd, signal })
+    ?? { code: 0, stdout: "", stderr: "" };
+}
+
+/** The structured data of a working tree. */
+function buildStatusData(lines: string[]): GitStatusResult {
+  const branch = parseBranch(lines);
+  const { staged, unstaged, untracked } = processEntries(lines);
+  return {
+    branch,
+    staged,
+    unstaged,
+    untracked,
+    totalFiles: staged.length + unstaged.length + untracked.length
+  };
+}
+
+/** The human readable output of a working tree. */
+function buildOutput(data: GitStatusResult): string {
+  return [
+    `Branch: ${data.branch}`,
+    `Staged: ${data.staged.length}`,
+    ...(data.staged.length > 0 ? data.staged.map(f => `  ${f}`) : []),
+    `Unstaged: ${data.unstaged.length}`,
+    ...(data.unstaged.length > 0 ? data.unstaged.map(f => `  ${f}`) : []),
+    `Untracked: ${data.untracked.length}`,
+    ...(data.untracked.length > 0 ? data.untracked.map(f => `  ${f}`) : [])
+  ].filter(Boolean).join('\n');
+}
+
+/** The result of a successful git call. */
+function successResult(data: GitStatusResult) {
+  return {
+    code: 0,
+    stdout: buildOutput(data),
+    stderr: "",
+    data
+  };
+}
+
+/** The result of a failed git call. */
+function failedResult(result: { code: number; stdout: string; stderr: string }) {
+  return {
+    code: result.code,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    data: undefined
+  };
+}
+
+/** The result of a thrown error. */
+function errorResult(message: string) {
+  return {
+    code: 1,
+    stdout: "",
+    stderr: `git status error: ${message}`,
+    data: undefined
+  };
+}
+
 export async function execute(
   args: { porcelain?: boolean },
   cwd: string,
@@ -73,55 +139,36 @@ export async function execute(
 ): Promise<{ code: number; stdout: string; stderr: string; data?: GitStatusResult }> {
   try {
     // Use ctx.exec for proper signal handling and cwd
-    const result = await ctx?.exec?.('git', ['status', '--porcelain', '--branch'], { cwd, signal }) 
-      ?? { code: 0, stdout: "", stderr: "" };
+    const result = await runGitStatus(cwd, signal, ctx);
 
     if (result.code !== 0) {
-      return {
-        code: result.code,
-        stdout: result.stdout,
-        stderr: result.stderr,
-        data: undefined
-      };
+      return failedResult(result);
     }
 
     const lines = result.stdout.trim().split('\n').filter(Boolean);
-    const branch = parseBranch(lines);
-    const { staged, unstaged, untracked } = processEntries(lines);
-
-    const data: GitStatusResult = {
-      branch,
-      staged,
-      unstaged,
-      untracked,
-      totalFiles: staged.length + unstaged.length + untracked.length
-    };
-
-    // Format human-readable output
-    const output = [
-      `Branch: ${branch}`,
-      `Staged: ${staged.length}`,
-      ...(staged.length > 0 ? staged.map(f => `  ${f}`) : []),
-      `Unstaged: ${unstaged.length}`,
-      ...(unstaged.length > 0 ? unstaged.map(f => `  ${f}`) : []),
-      `Untracked: ${untracked.length}`,
-      ...(untracked.length > 0 ? untracked.map(f => `  ${f}`) : [])
-    ].filter(Boolean).join('\n');
-
-    return {
-      code: 0,
-      stdout: output,
-      stderr: "",
-      data
-    };
+    return successResult(buildStatusData(lines));
 
   } catch (error: any) {
-    return {
-      code: 1,
-      stdout: "",
-      stderr: `git status error: ${error.message}`,
-      data: undefined
-    };
+    return errorResult(error.message);
+  }
+}
+
+/** The maximum number of files listed per section. */
+const MAX_LISTED_FILES = 5;
+
+/** One section of the renderer (staged, unstaged or untracked). */
+function renderFileSection(
+  lines: string[],
+  theme: any,
+  label: string,
+  color: string,
+  files: string[]
+): void {
+  if (files.length === 0) return;
+  lines.push(theme.fg(color, `${label} (${files.length}):`));
+  files.slice(0, MAX_LISTED_FILES).forEach(f => lines.push(`  ${theme.fg("text", f)}`));
+  if (files.length > MAX_LISTED_FILES) {
+    lines.push(theme.fg("dim", `  ...and ${files.length - MAX_LISTED_FILES} more`));
   }
 }
 
@@ -140,23 +187,9 @@ export function renderResult(result: any, options: any, theme: any): any {
   lines.push(theme.fg("accent", `📊 Git Status: ${data.branch}`));
   lines.push("");
 
-  if (data.staged.length > 0) {
-    lines.push(theme.fg("success", `Staged (${data.staged.length}):`));
-    data.staged.slice(0, 5).forEach(f => lines.push(`  ${theme.fg("text", f)}`));
-    if (data.staged.length > 5) lines.push(theme.fg("dim", `  ...and ${data.staged.length - 5} more`));
-  }
-
-  if (data.unstaged.length > 0) {
-    lines.push(theme.fg("warning", `Unstaged (${data.unstaged.length}):`));
-    data.unstaged.slice(0, 5).forEach(f => lines.push(`  ${theme.fg("text", f)}`));
-    if (data.unstaged.length > 5) lines.push(theme.fg("dim", `  ...and ${data.unstaged.length - 5} more`));
-  }
-
-  if (data.untracked.length > 0) {
-    lines.push(theme.fg("muted", `Untracked (${data.untracked.length}):`));
-    data.untracked.slice(0, 5).forEach(f => lines.push(`  ${theme.fg("text", f)}`));
-    if (data.untracked.length > 5) lines.push(theme.fg("dim", `  ...and ${data.untracked.length - 5} more`));
-  }
+  renderFileSection(lines, theme, "Staged", "success", data.staged);
+  renderFileSection(lines, theme, "Unstaged", "warning", data.unstaged);
+  renderFileSection(lines, theme, "Untracked", "muted", data.untracked);
 
   if (data.totalFiles === 0) {
     lines.push(theme.fg("success", "✓ Working tree clean"));

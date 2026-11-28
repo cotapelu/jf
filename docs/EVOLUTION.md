@@ -1682,6 +1682,25 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 162 - SDK Entry Point And Master-Tool Command Refactor (2026-11-28)
+
+### Progress
+- **Eighth budget paydown**: the function-length budget dropped from 107 to 101; the complexity budget stays at 21. Six violations removed in one cycle.
+- **The SDK entry point is now covered**: ten tests pin the runtime factory and the session manager selection against a mocked SDK.
+- **The duplication in the git renderer is gone**: one helper instead of three repeated blocks.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/master-tool/commands/dev/test.ts` (44 lines, complexity 12) and `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30 lines, `initializeOnce` 29 lines) are the next cluster; both are covered by the master-tool suites.
+2. P2 — `src/extensions/tools/bash-actions.ts` is the highest-privilege surface left: `checkFieldTypes` (27 lines, complexity 17), `buildSingleActionHelp` (27, complexity 13), `executeBashAction` (32), `handleBashMetaCommands` (30) and `handleResult` (24, complexity 13).
+3. P2 — `src/extensions/team/team-ops-tool.ts` (`createTeamOpsTool` 39 lines) and `src/extensions/team/team-tool.ts` (`createTeamTool` 44 lines, complexity 14) — the team surface.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The SDK mocks in `src/tests/main-runtime.test.ts` are hand-written; if the SDK changes its option names, the mock must follow. The equality is intentional — it documents the contract the SDK expects.
+- `src/extensions/master-tool/commands/dev/test.ts` runs the project test suite from the agent; it has the highest side-effect potential of the command family and deserves its own suite before it is refactored.
+- The codebase plugin (`call_graph.ts`, `metrics.ts`, `dependency_tree.ts`, `complexity.ts`) still holds four of the longest functions; they are covered by the codebase suites, so they can follow the same treatment.
+
+
 ## Cycle 161 - Git Status Bug Fix And Capability-System Paydown (2026-11-28)
 
 ### Progress

@@ -95,6 +95,29 @@ function renderOutput(component: CapabilityResultRenderComponent, output: string
   }
 }
 
+/** The text content of a result. */
+function resultOutput(result: any): string {
+  if (!result.content) return "";
+  return result.content
+    .filter((c: any) => c.type === "text")
+    .map((c: any) => c.text || "")
+    .join("\n")
+    .trim();
+}
+
+/** The timing line of a result. */
+function buildTimingLine(
+  options: any,
+  theme: any,
+  startedAt: number | undefined,
+  endedAt: number | undefined
+): string | null {
+  if (startedAt === undefined) return null;
+  const label = options.isPartial ? "Elapsed" : "Took";
+  const endTime = endedAt ?? Date.now();
+  return `\n${theme.fg("muted", `${label} ${formatDuration(endTime - startedAt)}`)}`;
+}
+
 export function rebuildCapabilityRenderComponent(
   component: CapabilityResultRenderComponent,
   result: any,
@@ -106,23 +129,13 @@ export function rebuildCapabilityRenderComponent(
   const state = component.state;
   component.clear();
 
-  let output = "";
-  if (result.content) {
-    output = result.content
-      .filter((c: any) => c.type === "text")
-      .map((c: any) => c.text || "")
-      .join("\n")
-      .trim();
-  }
-
+  const output = resultOutput(result);
   if (output) {
     renderOutput(component, output, options, theme, state);
   }
 
-  // Timing
-  if (startedAt !== undefined) {
-    const label = options.isPartial ? "Elapsed" : "Took";
-    const endTime = endedAt ?? Date.now();
-    component.addChild(new Text(`\n${theme.fg("muted", `${label} ${formatDuration(endTime - startedAt)}`)}`, 0, 0));
+  const timing = buildTimingLine(options, theme, startedAt, endedAt);
+  if (timing) {
+    component.addChild(new Text(timing, 0, 0));
   }
 }
