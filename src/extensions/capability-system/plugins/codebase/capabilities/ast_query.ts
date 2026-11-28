@@ -7,9 +7,8 @@
 
 import { Type } from "typebox";
 import * as fsSync from "fs";
-import path, { join } from "path";
-import { fileURLToPath } from "url";
-import { Worker } from "worker_threads";
+import { join } from "path";
+import { parseInWorker } from './parser-worker.js';
 
 // __filename and __dirname unused
 
@@ -204,32 +203,7 @@ function createCollectVisitor(kind: string, maxResults: number, matches: Match[]
 // --- Execute capability ---
 async function parseAST(content: string): Promise<any> {
   // Run parser in a worker thread to avoid blocking the event loop on syntax errors
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = path.dirname(__filename);
-  const workerPath = path.join(__dirname, 'parserWorker.js');
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(workerPath, { workerData: { content } });
-    const timeout = setTimeout(() => {
-      worker.terminate();
-      reject(new Error('Parser timeout after 10000ms'));
-    }, 10000);
-    worker.on('message', (msg: any) => {
-      clearTimeout(timeout);
-      worker.terminate();
-      if (msg.error) reject(new Error(msg.error));
-      else resolve(msg.ast);
-    });
-    worker.on('error', (err) => {
-      clearTimeout(timeout);
-      worker.terminate();
-      reject(new Error(String(err)));
-    });
-    worker.on('exit', (code) => {
-      if (code !== 0 && !timeout) {
-        reject(new Error(`Parser worker exited with code ${code}`));
-      }
-    });
-  });
+  return parseInWorker(content);
 }
 
 function buildQuerySummary(query: any, file: string, matches: any[]): string {
@@ -264,7 +238,7 @@ function parseFileAST(content: string): any {
 export async function execute(params: { file: string; query: any }, ctx: any): Promise<any> {
   const cwd = ctx.cwd || process.cwd();
   const filePath = join(cwd, params.file);
-  if (!checkFileExists(filePath)) return { content: [{ type: "text" as const, text: `File not found: ${params.file}` }], isError: true, details: { file: params.file, exists: false } };
+  if (!checkFileExists(filePath)) return { content: [{ type: "text" as const, text: `File not found: ${params.file} (resolved: ${filePath})` }], isError: true, details: { file: params.file, exists: false, resolved: filePath } };
   const content = readFileContent(filePath);
   let ast;
   try { ast = await parseFileAST(content); } catch (err: any) { return { content: [{ type: "text" as const, text: `Parse error: ${err.message}` }], isError: true, details: { file: params.file, error: err.message } }; }

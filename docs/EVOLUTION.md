@@ -1685,9 +1685,10 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 ## Cycle 157 - Message Renderer Refactor And First UI Test Coverage (2026-11-27)
 
 ### Progress
-- **Third budget paydown**: the function-length budget dropped from 143 to 135 and the complexity budget from 28 to 25; the constants were lowered in the same cycle.
+- **Third budget paydown**: the function-length budget dropped from 143 to 131 and the complexity budget from 28 to 25; the constants were lowered in the same cycle.
 - **The visible output is now pinned**: the four TUI renderers went from zero tests to 18 characterization tests, and the shared colour helpers from zero to full coverage.
 - **Coverage improved on every axis** while the code was split: statements, branches, functions and lines are all above the Cycle 156 values.
+- **The flaky gate run had a real root cause**: two suites mutated the process working directory and the parser-worker promise could hang for ten seconds. Both are fixed, and the capabilities now report the resolved path and the content length when they fail.
 
 ### Trajectory Adjustment
 The budget campaign moves to the session tool and the remaining large factories:

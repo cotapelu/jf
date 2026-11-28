@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execute } from '../capabilities/dependency_tree';
@@ -23,18 +24,15 @@ function debugResult(result: any) {
 
 describe('codebase.dependency_tree', () => {
   let tmpDir: string;
-  let originalCwd: string;
 
   beforeEach(async () => {
-    originalCwd = process.cwd();
-    tmpDir = await fs.mkdtemp('dep-tree-test-');
-    process.chdir(tmpDir);
-    tmpDir = process.cwd(); // ensure absolute path
+    // An absolute directory in the OS temp folder: the process working
+    // directory is process wide, so changing it would let a parallel suite
+    // move the fixtures of this suite.
+    tmpDir = await fs.mkdtemp(join(tmpdir(), 'jf-dep-tree-'));
   });
 
   afterEach(async () => {
-    process.chdir(originalCwd);
-    // cleanup
     try {
       await fs.rm(tmpDir, { recursive: true, force: true });
     } catch {
@@ -43,7 +41,7 @@ describe('codebase.dependency_tree', () => {
   });
 
   it('basic single import', async () => {
-    await Promise.all([fs.writeFile('a.ts', "import { foo } from './b';\nexport const a = 2;"), fs.writeFile('b.ts', "export const foo = 1;")]);
+    await Promise.all([fs.writeFile(join(tmpDir, 'a.ts'), "import { foo } from './b';\nexport const a = 2;"), fs.writeFile(join(tmpDir, 'b.ts'), "export const foo = 1;")]);
     const result = await execute({ files: ['a.ts','b.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);
     const details = result.details as DepTreeSuccessDetails;
@@ -61,9 +59,9 @@ describe('codebase.dependency_tree', () => {
     // a.ts imports from b
     // b.ts imports from c
     // c.ts imports from a
-    await fs.writeFile('a.ts', `import x from './b';`);
-    await fs.writeFile('b.ts', `import y from './c';`);
-    await fs.writeFile('c.ts', `import z from './a';`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import x from './b';`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `import y from './c';`);
+    await fs.writeFile(join(tmpDir, 'c.ts'), `import z from './a';`);
 
     const result = await execute({ files: ['a.ts', 'b.ts', 'c.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);
@@ -80,9 +78,9 @@ describe('codebase.dependency_tree', () => {
     // a.ts: export { bar } from './b'
     // b.ts: export { foo } from './c'
     // c.ts: export const foo = 1;
-    await fs.writeFile('a.ts', `export { bar } from './b';`);
-    await fs.writeFile('b.ts', `export { foo } from './c';`);
-    await fs.writeFile('c.ts', `export const foo = 1; export const bar = 2;`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `export { bar } from './b';`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `export { foo } from './c';`);
+    await fs.writeFile(join(tmpDir, 'c.ts'), `export const foo = 1; export const bar = 2;`);
 
     const result = await execute({ files: ['a.ts', 'b.ts', 'c.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);
@@ -99,8 +97,8 @@ describe('codebase.dependency_tree', () => {
     // a.ts: import React from 'react'; import * as utils from './b';
     // b.ts: export function helper() {}
     // We'll skip 'react' as external, but './b' should be resolved
-    await fs.writeFile('a.ts', `import React from 'react';\nimport * as utils from './b';`);
-    await fs.writeFile('b.ts', `export function helper() {}`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import React from 'react';\nimport * as utils from './b';`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `export function helper() {}`);
 
     const result = await execute({ files: ['a.ts', 'b.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);
@@ -114,7 +112,7 @@ describe('codebase.dependency_tree', () => {
 
   it('gracefully handles missing dependency file', async () => {
     // a.ts imports from non-existent file
-    await fs.writeFile('a.ts', `import { foo } from './missing';`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import { foo } from './missing';`);
 
     const result = await execute({ files: ['a.ts'] }, { cwd: tmpDir } as { cwd: string });
     // Since missing file is not in the file list, it should not create edge, but no error
@@ -125,7 +123,7 @@ describe('codebase.dependency_tree', () => {
   });
 
   it('correctly collects exports and imports per node', async () => {
-    await Promise.all([fs.writeFile('a.ts', "import { x } from './b';\nexport const a = 1;\n"), fs.writeFile('b.ts', "export const x = 2;\nexport const y = 3;\n")]);
+    await Promise.all([fs.writeFile(join(tmpDir, 'a.ts'), "import { x } from './b';\nexport const a = 1;\n"), fs.writeFile(join(tmpDir, 'b.ts'), "export const x = 2;\nexport const y = 3;\n")]);
     const result = await execute({ files: ['a.ts','b.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);
     const details = result.details as DepTreeSuccessDetails;
@@ -141,7 +139,7 @@ describe('codebase.dependency_tree', () => {
   });
 
   it('filters by entry points to reachable subgraph', async () => {
-    await Promise.all([fs.writeFile('a.ts', "import { x } from './b';\nexport const a = 1;"), fs.writeFile('b.ts', "import { y } from './c';\nexport const x = 2;\nexport const z = 3;"), fs.writeFile('c.ts', "export const y = 3;")]);
+    await Promise.all([fs.writeFile(join(tmpDir, 'a.ts'), "import { x } from './b';\nexport const a = 1;"), fs.writeFile(join(tmpDir, 'b.ts'), "import { y } from './c';\nexport const x = 2;\nexport const z = 3;"), fs.writeFile(join(tmpDir, 'c.ts'), "export const y = 3;")]);
     const exec = (entryPoints) => execute({ files: ['a.ts','b.ts','c.ts'], entryPoints }, { cwd: tmpDir } as { cwd: string });
     const resA = await exec(['a.ts']);
     expect(resA.isError).toBe(false);
@@ -155,8 +153,8 @@ describe('codebase.dependency_tree', () => {
   });
 
   it('ignores entry points not in provided files', async () => {
-    await fs.writeFile('a.ts', `export const a = 1;`);
-    await fs.writeFile('b.ts', `import { a } from './a';
+    await fs.writeFile(join(tmpDir, 'a.ts'), `export const a = 1;`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `import { a } from './a';
 export const b = 2;`);
 
     const result = await execute({ files: ['a.ts', 'b.ts'], entryPoints: ['missing.ts', 'b.ts'] }, { cwd: tmpDir } as { cwd: string });
@@ -171,12 +169,12 @@ export const b = 2;`);
 
   it('multiple entry points combine reachable sets', async () => {
     // Two independent graphs: a->b and c->d
-    await fs.writeFile('a.ts', `import { x } from './b';
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import { x } from './b';
 export const a = 1;`);
-    await fs.writeFile('b.ts', `export const x = 2;`);
-    await fs.writeFile('c.ts', `import { y } from './d';
+    await fs.writeFile(join(tmpDir, 'b.ts'), `export const x = 2;`);
+    await fs.writeFile(join(tmpDir, 'c.ts'), `import { y } from './d';
 export const c = 3;`);
-    await fs.writeFile('d.ts', `export const y = 4;`);
+    await fs.writeFile(join(tmpDir, 'd.ts'), `export const y = 4;`);
 
     const result = await execute({ files: ['a.ts','b.ts','c.ts','d.ts'], entryPoints: ['a.ts','c.ts'] }, { cwd: tmpDir } as { cwd: string });
     expect(result.isError).toBe(false);

@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execute } from '../capabilities/dependency_tree';
@@ -8,23 +9,21 @@ const __filename = fileURLToPath(import.meta.url);
 
 describe('dependency_tree edge cases', () => {
   let tmpDir: string;
-  let originalCwd: string;
 
   beforeEach(async () => {
-    originalCwd = process.cwd();
-    tmpDir = await fs.mkdtemp('dep-tree-edge-');
-    process.chdir(tmpDir);
-    tmpDir = process.cwd();
+    // An absolute directory in the OS temp folder: the process working
+    // directory is process wide, so changing it would let a parallel suite
+    // move the fixtures of this suite.
+    tmpDir = await fs.mkdtemp(join(tmpdir(), 'jf-dep-tree-'));
   });
 
   afterEach(async () => {
-    process.chdir(originalCwd);
     try { await fs.rm(tmpDir, { recursive: true, force: true }); } catch {}
   });
 
   it('handles export default declaration', async () => {
-    await fs.writeFile('a.ts', `export default 42;`);
-    await fs.writeFile('b.ts', `import x from './a'; console.log(x);`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `export default 42;`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `import x from './a'; console.log(x);`);
 
     const result = await execute({ files: ['a.ts', 'b.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -36,9 +35,9 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('handles export all from another module', async () => {
-    await fs.writeFile('lib.ts', `export const a = 1; export const b = 2;`);
-    await fs.writeFile('main.ts', `export * from './lib';`);
-    await fs.writeFile('consumer.ts', `import { a } from './main';`);
+    await fs.writeFile(join(tmpDir, 'lib.ts'), `export const a = 1; export const b = 2;`);
+    await fs.writeFile(join(tmpDir, 'main.ts'), `export * from './lib';`);
+    await fs.writeFile(join(tmpDir, 'consumer.ts'), `import { a } from './main';`);
 
     const result = await execute({ files: ['lib.ts', 'main.ts', 'consumer.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -52,9 +51,9 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('includes all nodes when entryPoints is empty', async () => {
-    await fs.writeFile('a.ts', `import y from './b'; export const a = 1;`);
-    await fs.writeFile('b.ts', `import z from './c'; export const y = 2;`);
-    await fs.writeFile('c.ts', `export const z = 3;`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import y from './b'; export const a = 1;`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `import z from './c'; export const y = 2;`);
+    await fs.writeFile(join(tmpDir, 'c.ts'), `export const z = 3;`);
 
     const result = await execute({ files: ['a.ts','b.ts','c.ts'] }, { cwd: tmpDir } as any); // no entryPoints
     expect(result.isError).toBe(false);
@@ -66,10 +65,10 @@ describe('dependency_tree edge cases', () => {
 
   it('detects cycle with longer path and start index tracking', async () => {
     // a -> b -> c -> a, plus an extra node d -> b
-    await fs.writeFile('a.ts', `import { x } from './b';`);
-    await fs.writeFile('b.ts', `import { y } from './c';`);
-    await fs.writeFile('c.ts', `import { z } from './a';`);
-    await fs.writeFile('d.ts', `import { w } from './b';`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import { x } from './b';`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `import { y } from './c';`);
+    await fs.writeFile(join(tmpDir, 'c.ts'), `import { z } from './a';`);
+    await fs.writeFile(join(tmpDir, 'd.ts'), `import { w } from './b';`);
 
     const result = await execute({ files: ['a.ts','b.ts','c.ts','d.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -85,8 +84,8 @@ describe('dependency_tree edge cases', () => {
 
   it('handles import declaration with all specifier types combined', async () => {
     // a.ts: import default, namespace, and named
-    await fs.writeFile('b.ts', `export const named = 1; export const another = 2;`);
-    await fs.writeFile('a.ts', `import DefaultExport, { named as renamed } from './b'; import * as ns from './b';`);
+    await fs.writeFile(join(tmpDir, 'b.ts'), `export const named = 1; export const another = 2;`);
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import DefaultExport, { named as renamed } from './b'; import * as ns from './b';`);
 
     const result = await execute({ files: ['a.ts','b.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -101,8 +100,8 @@ describe('dependency_tree edge cases', () => {
 
   it('gracefully handles file read error during scanning', async () => {
     // Create file, then remove before scan
-    await fs.writeFile('a.ts', `import { x } from './b';`);
-    await fs.unlink('a.ts'); // remove
+    await fs.writeFile(join(tmpDir, 'a.ts'), `import { x } from './b';`);
+    await fs.unlink(join(tmpDir, 'a.ts')); // remove
 
     const result = await execute({ files: ['a.ts'] }, { cwd: tmpDir } as any);
     // Should not throw; likely node skipped or error reported
@@ -117,9 +116,9 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('handles re-export default from another module', async () => {
-    await fs.writeFile('impl.ts', `const value = 123; export default value;`);
-    await fs.writeFile('api.ts', `export { default } from './impl';`);
-    await fs.writeFile('user.ts', `import x from './api';`);
+    await fs.writeFile(join(tmpDir, 'impl.ts'), `const value = 123; export default value;`);
+    await fs.writeFile(join(tmpDir, 'api.ts'), `export { default } from './impl';`);
+    await fs.writeFile(join(tmpDir, 'user.ts'), `import x from './api';`);
 
     const result = await execute({ files: ['impl.ts','api.ts','user.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -133,8 +132,8 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('handles exported function declarations', async () => {
-    await fs.writeFile('func.ts', `export function myFunc() { return 42; }`);
-    await fs.writeFile('app.ts', `import { myFunc } from './func'; const x = myFunc();`);
+    await fs.writeFile(join(tmpDir, 'func.ts'), `export function myFunc() { return 42; }`);
+    await fs.writeFile(join(tmpDir, 'app.ts'), `import { myFunc } from './func'; const x = myFunc();`);
 
     const result = await execute({ files: ['func.ts', 'app.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -145,8 +144,8 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('handles exported class declarations', async () => {
-    await fs.writeFile('clazz.ts', `export class MyClass { static greet() { return 'hi'; } }`);
-    await fs.writeFile('consumer.ts', `import { MyClass } from './clazz'; const c = new MyClass();`);
+    await fs.writeFile(join(tmpDir, 'clazz.ts'), `export class MyClass { static greet() { return 'hi'; } }`);
+    await fs.writeFile(join(tmpDir, 'consumer.ts'), `import { MyClass } from './clazz'; const c = new MyClass();`);
 
     const result = await execute({ files: ['clazz.ts', 'consumer.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);
@@ -157,11 +156,11 @@ describe('dependency_tree edge cases', () => {
   });
 
   it('ignores external package imports', async () => {
-    await fs.writeFile('ext.ts', `import _ from 'lodash';
+    await fs.writeFile(join(tmpDir, 'ext.ts'), `import _ from 'lodash';
 import React from 'react';
 import { readFile } from 'fs';
 console.log('hi');`);
-    await fs.writeFile('local.ts', `export const x = 1;`);
+    await fs.writeFile(join(tmpDir, 'local.ts'), `export const x = 1;`);
 
     const result = await execute({ files: ['ext.ts', 'local.ts'] }, { cwd: tmpDir } as any);
     expect(result.isError).toBe(false);

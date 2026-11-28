@@ -911,6 +911,18 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `src/extensions/renderers/registration.ts` owns the guard and the callback type; the renderers only describe their output.
 - **Rule for future changes:** new renderers use `registerMessageRenderer`; the capability check lives in exactly one place.
 
+### Test Suites Changed The Process Working Directory
+- **Severity:** HIGH (resolved in Cycle 157)
+- **Failure mode:** two `dependency_tree` suites created their fixtures with a relative `mkdtemp` and called `process.chdir()`. The working directory is process wide, so a suite running in parallel could see a different directory — in the failing gate run three suites reported `isError` although their assertions were correct.
+- **Resolution:** the fixtures live in an absolute directory in the OS temp folder, every fixture path is absolute and no test changes the working directory any more.
+- **Rule for future changes:** a test never changes the process working directory; it passes an explicit `cwd` to the code under test and writes absolute fixture paths.
+
+### The Parser Worker Promise Could Hang For Ten Seconds
+- **Severity:** MEDIUM (resolved in Cycle 157)
+- **Failure mode:** `analyze_ast` and `ast_query` each had their own copy of the parser-worker promise. The `exit` handler was guarded with `!timeout` — always false — so a worker that exited without a message never settled the promise and the caller waited for the full timeout.
+- **Resolution:** the worker lives in `parser-worker.ts` and settles exactly once; the exit handler now rejects immediately with the exit code.
+- **Rule for future changes:** a worker promise owns its lifecycle: one settlement path, one timeout, one termination.
+
 ### The Shared Render Helpers Were Untested
 - **Severity:** MEDIUM (resolved in Cycle 157)
 - **Failure mode:** `src/extensions/utils/render-utils.ts` exports eleven colour helpers; ten of them were never called by a test, and the file did not even appear in the coverage report because only the renderers imported it.

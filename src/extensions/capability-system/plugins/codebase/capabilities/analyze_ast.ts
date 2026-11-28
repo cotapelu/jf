@@ -11,10 +11,8 @@
 import { Type } from "typebox";
 import { promises as fs } from "fs";
 import { resolveSecurePath } from "../../../../tools/utils/path-security.js";
+import { parseInWorker } from './parser-worker.js';
 import { logger } from "../../../../utils/logger.js";
-import { Worker } from "worker_threads";
-import { fileURLToPath } from "url";
-import path from "path";
 
 export const schema = Type.Object({
   file: Type.String({ description: "File path to analyze (relative to cwd)" })
@@ -257,34 +255,7 @@ ${result.symbols.map((sym, i) => `  ${i+1}. ${sym.kind} ${sym.name} (line ${sym.
 
 async function parseAST(content: string): Promise<any> {
   // Run parser in a worker thread to avoid blocking the event loop on syntax errors
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = path.dirname(__filename);
-  const workerPath = path.join(__dirname, 'parserWorker.js');
-  logger.debug(`Worker absolute path: ${workerPath}`);
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(workerPath, { workerData: { content } });
-    const timeout = setTimeout(() => {
-      logger.warn('Parser timeout triggered');
-      worker.terminate();
-      reject(new Error('Parser timeout after 10000ms'));
-    }, 10000);
-    worker.on('message', (msg: any) => {
-      clearTimeout(timeout);
-      worker.terminate();
-      if (msg.error) reject(new Error(msg.error));
-      else resolve(msg.ast);
-    });
-    worker.on('error', (err) => {
-      clearTimeout(timeout);
-      worker.terminate();
-      reject(new Error(String(err)));
-    });
-    worker.on('exit', (code) => {
-      if (code !== 0 && !timeout) { // timeout already handled
-        reject(new Error(`Parser worker exited with code ${code}`));
-      }
-    });
-  });
+  return parseInWorker(content);
 }
 
 async function executeInternal(filePath: string, file: string, language: "ts" | "tsx" | "js" | "jsx" | "unknown"): Promise<{ result: AnalysisResult; summary: string }> {
@@ -309,7 +280,7 @@ export async function execute(params: { file: string }, ctx: any): Promise<any> 
   const cwd = ctx.cwd || process.cwd();
   let filePath: string;
   try { filePath = resolveSecurePath(cwd, params.file); } catch (err) { return { content: [{ type: "text" as const, text: `Access denied: ${String(err)}` }], isError: true, details: { file: params.file, error: 'path_traversal' } }; }
-  try { await fs.access(filePath); } catch { return { content: [{ type: "text" as const, text: `File not found: ${params.file}` }], isError: true, details: { file: params.file, exists: false } }; }
+  try { await fs.access(filePath); } catch { return { content: [{ type: "text" as const, text: `File not found: ${params.file} (resolved: ${filePath})` }], isError: true, details: { file: params.file, exists: false, resolved: filePath } }; }
   const language = detectLanguage(params.file);
   try {
     const { result, summary } = await executeInternal(filePath, params.file, language);
