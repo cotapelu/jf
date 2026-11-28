@@ -897,6 +897,26 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 165 Weakness Updates (2026-11-28)
+
+### User Supplied Identifiers Reached Git As Options
+- **Severity:** CRITICAL (resolved in Cycle 165)
+- **Failure mode:** the git capabilities concatenated user supplied identifiers into the argument vector of a git command. Git parses an argument that starts with `-` as an option, so `git checkout -f` silently discarded the uncommitted changes of the working tree. The vector was reachable through the file names, the branch names, the revision, the remote and the branch of a pull or a push. There was no shell injection — `ctx.exec` is spawn based — but the git level injection was enough to destroy work.
+- **Resolution:** `assertGitIdentifier` rejects every identifier that is empty or starts with `-` **before** the command is built, `add` and `branch` also separate the values with `--`, and `src/tests/git-capabilities.test.ts` asserts for each capability that a rejected identifier produces an error result and that **no command is executed**.
+- **Rule for future changes:** every argument that comes from a tool call is a value, never an option. Identifiers go through `assertGitIdentifier`; the capability adds its own flags.
+
+### The Result Shapes Were Copy Pasted Eight Times
+- **Severity:** MEDIUM (resolved in Cycle 165)
+- **Failure mode:** the eight git capabilities each contained their own copy of the failure result, the error result and the success result. A fix to one shape (for example the error text) would have had to be applied eight times, and the copies had already drifted (single and double quotes, different key order).
+- **Resolution:** the shared module `git-command.ts` owns the shapes now; each capability only builds its argument vector and maps the result.
+
+### The Plugin Folder Still Holds Stale Artifacts
+- **Severity:** MEDIUM (partly resolved in Cycle 165)
+- **Failure mode:** `capabilities/diff.js` was a stale copy of the TypeScript source stored as a `.js` file. It contained TypeScript syntax, so it could not even be parsed as JavaScript, and it shadowed `diff.ts` for every relative import — a test that imported `diff.js` failed to load.
+- **Resolution:** the file was renamed to `diff.js.disabled`, following the convention of the two other disabled files of the repository. Nothing was deleted.
+- **Plan:** `parserWorker.js` is still a tracked `.js` file in the codebase plugin; it is valid JavaScript with no TypeScript sibling and it is the runtime worker, so it stays — but a guard that fails the build when a tracked `.js` file sits next to a `.ts` file of the same name would prevent the next stale artifact.
+
+
 ## Cycle 164 Weakness Updates (2026-11-28)
 
 ### Timers Are Still Cleared By Hand In Several Places

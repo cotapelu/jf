@@ -5960,6 +5960,32 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 165 - Git Capability Argument Injection Hardening - 2026-11-28 04:50 UTC
+- **Type**: S (Security) + R (Refactor)
+- **Priority**: CRITICAL
+- **Duration**: ~55 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +36 tests (`src/tests/git-capabilities.test.ts`) — 1663 → **1699** tests across 164 → 165 files.
+- **Coverage Delta**: Statements 90.06% → **90.16%**, Branches 81.59% → **81.70%**, Functions 90.36% → **90.49%**, Lines 91.18% → **91.30%**
+- **Budget Delta**: function-length violations 94 → **86** (eight removed), complexity violations 17 → **16** (one removed); the constants were lowered to 86/16. The lint warnings dropped from 111 to **102**.
+- **Vulnerability (CWE-88, argument injection)**: every git capability built the argument vector of a git command from user supplied identifiers. Git parses an argument that starts with `-` as an **option**, not as a value. The proof, run against a real repository:
+  - `git checkout "-f"` → **exit 0** and the uncommitted modification of `file.txt` was **silently discarded** (data loss).
+  - `git add "--all"` → staged every file of the working tree instead of the requested one.
+  - `git branch "-d"` → consumed the delete flag and refused with "branch name required"; the same string behind a `--` separator was accepted as a name ("'-D' is not a valid branch name") — the exact proof that the string was parsed as an option.
+  - `git diff "--cached"` → returned a different diff than requested.
+  The capabilities called `ctx.exec` (spawn based, no shell), so there was no shell injection — but the git level injection was reachable through every identifier: file, branch name, revision, remote and branch of a pull/push.
+- **Fix**: a new shared module `src/extensions/capability-system/plugins/git/capabilities/git-command.ts` provides `assertGitIdentifier`, which rejects an empty identifier and any identifier that starts with `-` **before** the command is built, plus the shared `runGit`, `gitFailure`, `gitError` and `gitSuccess` result helpers. Every capability now validates its identifiers before running anything: `add` (files), `branch` (name), `checkout` (branch), `diff` (revision), `pull` and `push` (remote and branch). `add` and `branch` additionally separate the values with `--`, so git cannot reinterpret them even if the validation is relaxed later.
+- **Test Evidence (red → green)**: the suite was written first and **failed on the first run with 9 failures** — seven of them the injection cases (`add` with `--all`, `branch` with `-d`, `checkout` with `-f`, `diff` with `--cached`, `pull` with `--rebase` and `--delete`, `push` with `--mirror`) and two behaviour cases. Every injection case asserts both the error result **and** that `ctx.exec` was never called. After the fix all 36 tests pass.
+- **Duplicate Removal**: the eight capabilities each carried an identical copy of the failure result, the error result and the success result (a duplicated block of more than five lines, an explicit anti-pattern). They now share one implementation.
+- **Additional Fix**: `git.log` forwarded the requested count to git unchecked (`-5000`); the count is now clamped to the documented range of 1 to 100.
+- **Repository Hygiene**: `src/extensions/capability-system/plugins/git/capabilities/diff.js` was a **stale artifact** that contained TypeScript syntax (`as const`) in a `.js` file: it could not be parsed as JavaScript and it shadowed the real `diff.ts` for every relative import. The file was **renamed** to `diff.js.disabled` (the convention already used by two other files in the repository) — no code was deleted.
+- **Verification**: `npm run lint` → 0 errors, 102 warnings; `npm run typecheck` → clean; 1699/1699 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 90.16/81.70/90.49/91.30; the quality budget reports 86/86 and 16/16; **the whole git plugin now reports zero length and complexity warnings**, including the status renderer.
+- **System Audit (10 dimensions)**: Business logic — the argument vectors of the eight capabilities are unchanged except for the `--` separators and the clamped log count; the success and failure shapes are identical. E2E — each capability is exercised through `execute()` with a recording context. Concurrency — no shared state was introduced. DB — N/A. Cache — N/A. Idempotency — `git add` of the same file stays idempotent; `--` does not change it. Failure scenarios — an invalid identifier, a failed command and a thrown error all produce an error result with the same shape as before. Security — the injection vector is closed for every identifier of every capability, and the tests assert that no command is executed for a rejected identifier. Scalability — one process per command, unchanged. Observability — the details of the results are unchanged.
+- **Next**: `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30, `initializeOnce` 29, `loadCommandMetadata` 23, `getCommandHelp` complexity 12), then the team tools and the codebase plugin capabilities.
+
+
+---
+
 ## Cycle 164 - Bash Executor Abort Timer Fix - 2026-11-28 04:05 UTC
 - **Type**: F (Bug fix)
 - **Priority**: HIGH

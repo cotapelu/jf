@@ -5,6 +5,20 @@
 
 import { Text } from "@earendil-works/pi-tui";
 
+/** The lines of one file group of the status. */
+function renderFileGroup(
+  label: string,
+  files: string[],
+  color: string,
+  icon: string,
+  theme: any
+): string[] {
+  const count = theme.fg(files.length > 0 ? color : "text", `${files.length}`);
+  const lines = [`${label}: ${count}`];
+  if (files.length === 0) return lines;
+  return lines.concat(files.map((file) => `  ${theme.fg(color, icon)} ${file}`));
+}
+
 export function renderResult(result: any, options: any, theme: any) {
   if (result.isError) {
     return new Text(theme.fg("error", result.details?.error || "Unknown error"), 0, 0);
@@ -16,12 +30,9 @@ export function renderResult(result: any, options: any, theme: any) {
     theme.fg("accent", "📋 Git Status").bold(),
     "",
     `Branch: ${theme.fg("muted", branch || "unknown")}`,
-    `Staged: ${theme.fg(staged.length > 0 ? "success" : "text", `${staged.length}`)}`,
-    ...(staged.length > 0 ? staged.map((f: string) => `  ${theme.fg("success", "✓")} ${f}`) : []),
-    `Unstaged: ${theme.fg(unstaged.length > 0 ? "warning" : "text", `${unstaged.length}`)}`,
-    ...(unstaged.length > 0 ? unstaged.map((f: string) => `  ${theme.fg("warning", "✗")} ${f}`) : []),
-    `Untracked: ${theme.fg(untracked.length > 0 ? "dim" : "text", `${untracked.length}`)}`,
-    ...(untracked.length > 0 ? untracked.map((f: string) => `  ${theme.fg("dim", "?")} ${f}`) : [])
+    ...renderFileGroup("Staged", staged, "success", "✓", theme),
+    ...renderFileGroup("Unstaged", unstaged, "warning", "✗", theme),
+    ...renderFileGroup("Untracked", untracked, "dim", "?", theme),
   ].filter(Boolean);
 
   return new Text(lines.join('\n'), 0, 0);

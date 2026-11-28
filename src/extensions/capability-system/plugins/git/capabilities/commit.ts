@@ -4,6 +4,7 @@
  */
 
 import { Type } from "typebox";
+import { errorMessage, gitError, gitFailure, gitSuccess, runGit } from "./git-command.js";
 
 export const schema = Type.Object({
   message: Type.String({ description: "Commit message" }),
@@ -11,38 +12,26 @@ export const schema = Type.Object({
   amend: Type.Optional(Type.Boolean({ description: "Amend previous commit" }))
 }, { additionalProperties: false });
 
+/** The argument vector of a commit. */
+function buildCommitArgs(params: { message: string; all?: boolean; amend?: boolean }): string[] {
+  const args = ["commit"];
+  if (params.all) args.push("-a");
+  if (params.amend) args.push("--amend");
+  args.push("-m", params.message);
+  return args;
+}
+
 export async function execute(params: { message: string; all?: boolean; amend?: boolean }, ctx: any): Promise<any> {
-  const cwd = ctx.cwd || process.cwd();
-
   try {
-    // Build command
-    const args = ["commit"];
-    if (params.all) args.push("-a");
-    if (params.amend) args.push("--amend");
-    args.push("-m", params.message);
-
-    const result = await ctx.exec("git", args, { cwd });
-
-    if (result.code !== 0) {
-      return {
-        content: [{ type: "text" as const, text: `❌ git commit failed:\n${result.stderr}` }],
-        isError: true,
-        details: { error: result.stderr, exitCode: result.code }
-      };
-    }
-
-    return {
-      content: [{ type: "text" as const, text: result.stdout || "✅ Committed" }],
-      details: { message: params.message, all: params.all, amend: params.amend },
-      isError: false
-    };
+    const result = await runGit(ctx, buildCommitArgs(params));
+    if (result.code !== 0) return gitFailure('commit', result.stderr, result.code);
+    return gitSuccess(result.stdout || "✅ Committed", {
+      message: params.message,
+      all: params.all,
+      amend: params.amend,
+    });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      content: [{ type: "text" as const, text: `❌ Error: ${msg}` }],
-      isError: true,
-      details: { error: msg }
-    };
+    return gitError(errorMessage(error));
   }
 }
 

@@ -4,6 +4,14 @@
  */
 
 import { Type } from "typebox";
+import {
+  assertGitIdentifier,
+  errorMessage,
+  gitError,
+  gitFailure,
+  gitSuccess,
+  runGit,
+} from "./git-command.js";
 
 export const schema = Type.Object({
   action: Type.Union([
@@ -14,44 +22,29 @@ export const schema = Type.Object({
   name: Type.Optional(Type.String({ description: "Branch name (required for create/delete)" }))
 }, { additionalProperties: false });
 
+/** The argument vector of a branch action. */
+function buildBranchArgs(action: string, name?: string): string[] {
+  if (action === "create") {
+    if (!name) throw new Error("name required for create");
+    assertGitIdentifier('branch name', name);
+    return ["branch", "--", name];
+  }
+  if (action === "delete") {
+    if (!name) throw new Error("name required for delete");
+    assertGitIdentifier('branch name', name);
+    return ["branch", "-d", "--", name];
+  }
+  return ["branch", "-a"];
+}
+
 export async function execute(params: { action: string; name?: string }, ctx: any): Promise<any> {
-  const cwd = ctx.cwd || process.cwd();
   const { action, name } = params;
-
   try {
-    const args = ["branch"];
-    if (action === "create") {
-      if (!name) throw new Error("name required for create");
-      args.push(name);
-    } else if (action === "delete") {
-      if (!name) throw new Error("name required for delete");
-      args.push("-d", name);
-    } else {
-      args.push("-a"); // list all
-    }
-
-    const result = await ctx.exec("git", args, { cwd });
-
-    if (result.code !== 0) {
-      return {
-        content: [{ type: "text" as const, text: `❌ git branch failed:\n${result.stderr}` }],
-        isError: true,
-        details: { error: result.stderr, exitCode: result.code }
-      };
-    }
-
-    return {
-      content: [{ type: "text" as const, text: result.stdout.trim() }],
-      details: { action, branch: name },
-      isError: false
-    };
+    const result = await runGit(ctx, buildBranchArgs(action, name));
+    if (result.code !== 0) return gitFailure('branch', result.stderr, result.code);
+    return gitSuccess(result.stdout.trim(), { action, branch: name });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      content: [{ type: "text" as const, text: `❌ Error: ${msg}` }],
-      isError: true,
-      details: { error: msg }
-    };
+    return gitError(errorMessage(error));
   }
 }
 

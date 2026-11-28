@@ -1682,6 +1682,20 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 165 - Git Capability Argument Injection Hardening (2026-11-28)
+
+### Progress
+- **The first critical security finding of the campaign was closed**: a user supplied identifier could become a git option, and `git checkout -f` silently discarded the uncommitted changes of the working tree. Every identifier of every git capability is now validated before the command is built, and the tests assert that no command runs for a rejected identifier.
+- **The git plugin is now fully compliant**: its eight capabilities and its status renderer report zero length and complexity warnings; the budget dropped from 94/17 to **86/16** and the lint warnings from 111 to **102**.
+- **Test Delta**: +36 tests, 1699 across 165 files; coverage 90.16/81.70/90.49/91.30.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/master-tool/command-registry.ts`: `execute` (40 lines), `getCommandList` (30), `initializeOnce` (29), `loadCommandMetadata` (23) and `getCommandHelp` (complexity 12).
+2. P2 — the team tools: `team-ops-tool.ts` (`createTeamOpsTool` 39 lines plus four handlers of 22 to 25 lines) and `team-tool.ts` (`createTeamTool` 44 lines, `executeTeamCreation` 26 lines with a complexity of 14).
+3. P2 — the codebase plugin: `call_graph.ts` (`parseFile` 43 lines, three complexity violations), `metrics.ts` (`parseFile` 35 lines), `dependency_tree.ts` (`parseModule` 33 lines), `complexity.ts` (`parseAST` 28 lines).
+4. P2 — a build guard that fails when a tracked `.js` file shadows a `.ts` file of the same name in the plugin folders (the `diff.js` defect of this cycle).
+
+
 ## Cycle 164 - Bash Executor Abort Timer Fix (2026-11-28)
 
 ### Progress

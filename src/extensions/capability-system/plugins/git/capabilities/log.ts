@@ -4,38 +4,27 @@
  */
 
 import { Type } from "typebox";
+import { errorMessage, gitError, gitFailure, gitSuccess, runGit } from "./git-command.js";
 
 export const schema = Type.Object({
   count: Type.Optional(Type.Number({ minimum: 1, maximum: 100, default: 10 }))
 }, { additionalProperties: false });
 
+/** The number of commits to show, inside the documented range. */
+function resolveCount(count?: number): number {
+  if (!count || !Number.isFinite(count)) return 10;
+  return Math.min(Math.max(Math.trunc(count), 1), 100);
+}
+
 export async function execute(params: { count?: number } = {}, ctx: any): Promise<any> {
-  const cwd = ctx.cwd || process.cwd();
-  const count = params.count || 10;
-
   try {
-    const result = await ctx.exec("git", ["log", `-${count}`, "--oneline", "--graph", "--decorate"], { cwd });
-
-    if (result.code !== 0) {
-      return {
-        content: [{ type: "text" as const, text: `❌ git log failed:\n${result.stderr}` }],
-        isError: true,
-        details: { error: result.stderr, exitCode: result.code }
-      };
-    }
-
-    return {
-      content: [{ type: "text" as const, text: result.stdout }],
-      details: { count: result.stdout.split('\n').filter(Boolean).length },
-      isError: false
-    };
+    const count = resolveCount(params.count);
+    const result = await runGit(ctx, ["log", `-${count}`, "--oneline", "--graph", "--decorate"]);
+    if (result.code !== 0) return gitFailure('log', result.stderr, result.code);
+    const listed = result.stdout.split('\n').filter(Boolean).length;
+    return gitSuccess(result.stdout, { count: listed });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      content: [{ type: "text" as const, text: `❌ Error: ${msg}` }],
-      isError: true,
-      details: { error: msg }
-    };
+    return gitError(errorMessage(error));
   }
 }
 

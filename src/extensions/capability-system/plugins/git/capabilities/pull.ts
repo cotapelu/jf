@@ -4,42 +4,38 @@
  */
 
 import { Type } from "typebox";
+import {
+  assertGitIdentifier,
+  errorMessage,
+  gitError,
+  gitFailure,
+  gitSuccess,
+  runGit,
+} from "./git-command.js";
 
 export const schema = Type.Object({
   remote: Type.Optional(Type.String({ description: "Remote name (default: origin)" })),
   branch: Type.Optional(Type.String({ description: "Branch to pull (default: current)" }))
 }, { additionalProperties: false });
 
+/** The argument vector of a pull. */
+function buildPullArgs(remote: string, branch?: string): string[] {
+  assertGitIdentifier('remote', remote);
+  if (branch) assertGitIdentifier('branch', branch);
+  const args = ["pull", remote];
+  if (branch) args.push(branch);
+  return args;
+}
+
 export async function execute(params: { remote?: string; branch?: string }, ctx: any): Promise<any> {
-  const cwd = ctx.cwd || process.cwd();
   const { remote = "origin", branch } = params;
-
   try {
-    const args = ["pull", remote];
-    if (branch) args.push(branch);
-
-    const result = await ctx.exec("git", args, { cwd });
-
-    if (result.code !== 0) {
-      return {
-        content: [{ type: "text" as const, text: `❌ git pull failed:\n${result.stderr}` }],
-        isError: true,
-        details: { error: result.stderr, exitCode: result.code }
-      };
-    }
-
-    return {
-      content: [{ type: "text" as const, text: result.stdout || `✅ Pulled from ${remote}${branch ? `/${branch}` : ''}` }],
-      details: { remote, branch },
-      isError: false
-    };
+    const result = await runGit(ctx, buildPullArgs(remote, branch));
+    if (result.code !== 0) return gitFailure('pull', result.stderr, result.code);
+    const target = `✅ Pulled from ${remote}${branch ? `/${branch}` : ''}`;
+    return gitSuccess(result.stdout || target, { remote, branch });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      content: [{ type: "text" as const, text: `❌ Error: ${msg}` }],
-      isError: true,
-      details: { error: msg }
-    };
+    return gitError(errorMessage(error));
   }
 }
 

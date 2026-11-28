@@ -4,6 +4,14 @@
  */
 
 import { Type } from "typebox";
+import {
+  assertGitIdentifier,
+  errorMessage,
+  gitError,
+  gitFailure,
+  gitSuccess,
+  runGit,
+} from "./git-command.js";
 
 export const schema = Type.Object({
   files: Type.Optional(Type.Array(Type.String(), { description: "File paths to stage" })),
@@ -19,36 +27,21 @@ function buildGitAddArgs(params: { files?: string[]; all?: boolean }): string[] 
     return ['add', '-A'];
   }
   if (params.files && params.files.length > 0) {
-    return ['add', ...params.files];
+    for (const file of params.files) assertGitIdentifier('file', file);
+    return ['add', '--', ...params.files];
   }
   throw new Error("Must specify either 'files' array or 'all: true'");
 }
 
 export async function execute(params: { files?: string[]; all?: boolean }, ctx: any): Promise<any> {
-  const cwd = ctx.cwd || process.cwd();
   try {
     const args = buildGitAddArgs(params);
-    const result = await ctx.exec('git', args, { cwd });
-    if (result.code !== 0) {
-      return {
-        content: [{ type: 'text' as const, text: `❌ git add failed:\n${result.stderr}` }],
-        isError: true,
-        details: { error: result.stderr, exitCode: result.code }
-      };
-    }
+    const result = await runGit(ctx, args);
+    if (result.code !== 0) return gitFailure('add', result.stderr, result.code);
     const target = params.all ? 'all changes' : params.files?.join(', ') || '';
-    return {
-      content: [{ type: 'text' as const, text: `✅ Staged ${target}` }],
-      details: { files: params.files, all: params.all },
-      isError: false
-    };
+    return gitSuccess(`✅ Staged ${target}`, { files: params.files, all: params.all });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      content: [{ type: 'text' as const, text: `❌ Error: ${msg}` }],
-      isError: true,
-      details: { error: msg }
-    };
+    return gitError(errorMessage(error));
   }
 }
 
