@@ -5960,6 +5960,33 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 157 - Message Renderer Refactor + First UI Test Coverage - 2026-11-27 23:30 UTC
+- **Type**: R (Refactor) + T (Test)
+- **Priority**: HIGH
+- **Duration**: ~40 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +20 tests (1583 passing across 157 files, up from 1563)
+- **Coverage Delta**: Statements 92.39% → **92.57%** (+0.18), Branches 84.76% → **84.86%** (+0.10), Functions 92.42% → **92.67%** (+0.25), Lines 93.41% → **93.57%** (+0.16)
+- **Budget Delta**: function-length violations 143 → **135**, complexity violations 28 → **25**; the constants in `src/tools/release/quality-budget.ts` were lowered to the new values in the same cycle.
+- **Root Causes Fixed**:
+  - The four message renderers (`memory`, `todos`, `team_ops`, `branch_summary`) each contained a 26–54 line render callback — `memory-renderer.ts` had a 54-line factory and a 49-line arrow function with a **complexity of 26** — and **none of them had a single test**: the user-facing TUI output was completely unpinned.
+  - Every renderer repeated the same capability guard (`typeof api.registerMessageRenderer !== "function"`), so an SDK without the API was handled in four places.
+  - `src/extensions/utils/render-utils.ts` (11 exported helpers) had **zero** coverage — the file only entered the coverage report once the renderers were imported.
+- **Changes**:
+  - New `src/extensions/renderers/registration.ts`: `registerMessageRenderer(api, type, render)` centralises the capability guard and the callback type.
+  - `memory-renderer.ts`: the render callback is now 10 lines; the summary, the search matches, the single-memory view and the line formatting live in `renderMemorySummary`, `renderMemoryMatches`, `renderMemoryTarget`, `memoryIcon` and `memoryEntry`; the magic numbers became `MAX_LISTED_MATCHES` and `PREVIEW_LENGTH`.
+  - `todos-renderer.ts`: `renderProgress` and `renderPhases` split the callback; `PROGRESS_BAR_LENGTH` replaces the inline literal.
+  - `team-ops-renderer.ts`: the action dispatch table moved to a module constant (`TEAM_RENDERERS`), `renderTeamHeader` and `renderTeamAction` split the callback.
+  - `branch-summary-renderer.ts`: `renderBranchSummary` and `renderBranchDetails` split the callback; `SEPARATOR_WIDTH` replaces the inline literal.
+  - New `src/tests/renderers.test.ts` (18 tests): every renderer action, the fallback states without details, the error states, the truncation behaviour, the progress bar and the branch details — all against a fake theme that keeps the plain text.
+  - New `src/tests/render-utils.test.ts` (2 tests): every colour helper and every inline style helper.
+- **Verification**: `npm run lint` → 0 errors, 160 warnings (down from 171); `npm run typecheck` → clean; 1583/1583 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 92.57/84.86/92.67/93.57; the quality budget reports 135/135 and 25/25; the renderer files no longer produce a single function-length or complexity warning.
+- **System Audit (10 dimensions)**: Business logic — the rendered output is byte-for-byte the same as before the refactor; the 18 characterization tests were written before the change and still pass. E2E — the renderers are registered through the same API call, and the extension factory keeps loading them. Concurrency — the renderers are stateless; the dispatch table is a module constant. DB — N/A. Cache — N/A. Idempotency — rendering the same message twice produces the same text. Failure scenarios — a missing `details`, a missing API, an unknown team action, an empty task list and a truncated list are all covered by tests. Security — no external input reaches a shell or a path; the renderers only format strings. Scalability — each renderer is O(entries) with a fixed output cap; the team dispatch no longer rebuilds its map per call. Observability — the error states are rendered in the error colour and keep their message.
+- **Next**: continue the campaign with `src/tools/session/operations/*` (26–43 lines each, ten files) and `src/extensions/capability-system/extension.ts` (56 lines), then lower the budget constants again.
+
+
+---
+
 ## Cycle 156 - Project Profile Refactor + Session Store Performance - 2026-11-27 22:40 UTC
 - **Type**: R (Refactor) + P (Performance) + B (Bug Fix)
 - **Priority**: HIGH

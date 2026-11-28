@@ -9,6 +9,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { styleError } from "../utils/render-utils.js";
+import { registerMessageRenderer } from "./registration.js";
 
 interface Memory {
   id: number;
@@ -29,77 +30,97 @@ interface MemoryDetails {
   error?: string;
 }
 
+/** Number of matches listed before the output is truncated. */
+const MAX_LISTED_MATCHES = 15;
+/** Number of characters shown for a memory preview. */
+const PREVIEW_LENGTH = 60;
+
+/** Header, action, totals, tool message and error of a memory result. */
+function renderMemorySummary(details: MemoryDetails, contentText: string, theme: any): string[] {
+  const lines: string[] = [theme.fg("accent", "🧠 Memory").bold()];
+  if (details.action) {
+    lines.push(`\nAction: ${details.action}`);
+  }
+  if (details.memories) {
+    lines.push(`Total: ${details.memories.length} memories`);
+  }
+  if (contentText && !contentText.toLowerCase().includes("error")) {
+    lines.push(`\n${contentText}`);
+  }
+  if (details.error) {
+    lines.push(`\n${styleError(theme, `❌ ${details.error}`)}`);
+  }
+  return lines;
+}
+
+/** The icon of a memory, depending on whether it matches the search query. */
+function memoryIcon(memory: Memory, query: string): string {
+  if (!query) return "📝";
+  const matches = memory.tags?.some((tag) => tag.toLowerCase().includes(query.toLowerCase()));
+  return matches ? "🏷️" : "📝";
+}
+
+/** One rendered memory line. */
+function memoryEntry(memory: Memory, theme: any): string {
+  const id = theme.fg("accent", `#${memory.id}`);
+  const preview =
+    memory.text.length > PREVIEW_LENGTH ? `${memory.text.substring(0, PREVIEW_LENGTH)}...` : memory.text;
+  const text = theme.fg("text", preview);
+  const tags = memory.tags && memory.tags.length > 0 ? theme.fg("dim", ` [${memory.tags.join(", ")}]`) : "";
+  return `${id} ${text}${tags}`;
+}
+
+/** The matches of a search action. */
+function renderMemoryMatches(details: MemoryDetails, theme: any): string[] {
+  const lines: string[] = [];
+  if (details.action !== "search" || !details.resultCount || details.resultCount <= 0) {
+    return lines;
+  }
+  lines.push("\nMatches:");
+  const query = details.query || "";
+  for (const memory of details.memories.slice(0, MAX_LISTED_MATCHES)) {
+    lines.push(`  ${memoryIcon(memory, query)} ${memoryEntry(memory, theme)}`);
+  }
+  if (details.memories.length > MAX_LISTED_MATCHES) {
+    const hidden = details.memories.length - MAX_LISTED_MATCHES;
+    lines.push(`  ${theme.fg("dim", `...and ${hidden} more.`)}`);
+  }
+  return lines;
+}
+
+/** The single memory of a get action. */
+function renderMemoryTarget(details: MemoryDetails, theme: any): string[] {
+  const lines: string[] = [];
+  if (details.action !== "get" || !details.target) {
+    return lines;
+  }
+  const memory = details.target;
+  lines.push("");
+  lines.push(`  ${theme.fg("accent", "Memory #" + memory.id)}`);
+  lines.push(`  ${theme.fg("text", memory.text)}`);
+  if (memory.tags && memory.tags.length > 0) {
+    lines.push(`  ${theme.fg("dim", `Tags: ${memory.tags.join(", ")}`)}`);
+  }
+  lines.push(`  ${theme.fg("dim", `Created: ${new Date(memory.created).toLocaleString()}`)}`);
+  return lines;
+}
+
 /**
  * Register the memory renderer.
  */
 export function registerMemoryRenderer(api: ExtensionAPI): void {
-  if (typeof api.registerMessageRenderer !== 'function') {
-    return;
-  }
-
-  api.registerMessageRenderer("memory_result", (msg: any, options, theme) => {
+  registerMessageRenderer(api, "memory_result", (msg: any, _options, theme) => {
     const details = msg.details as MemoryDetails | undefined;
     if (!details) {
       return new Text("🧠 Memory operation");
     }
 
-    const lines: string[] = [];
-
-    // Header
-    lines.push(theme.fg("accent", "🧠 Memory").bold());
-
-    // Action
-    if (details.action) {
-      lines.push(`\nAction: ${details.action}`);
-    }
-
-    // Total count
-    if (details.memories) {
-      lines.push(`Total: ${details.memories.length} memories`);
-    }
-
-    // Message content (from tool)
     const contentText = msg.content?.[0]?.text || "";
-    if (contentText && !contentText.toLowerCase().includes("error")) {
-      lines.push(`\n${contentText}`);
-    }
-
-    // Error display
-    if (details.error) {
-      lines.push(`\n${styleError(theme, `❌ ${details.error}`)}`);
-    }
-
-    // Search results - show formatted list
-    if (details.action === "search" && details.resultCount && details.resultCount > 0) {
-      lines.push("\nMatches:");
-      const showMemories = details.memories.slice(0, 15);
-      const query = details.query || "";
-      for (const mem of showMemories) {
-        const icon = query && mem.tags?.some(t => t.toLowerCase().includes(query.toLowerCase())) ? "🏷️" : "📝";
-        const id = theme.fg("accent", `#${mem.id}`);
-        const preview = mem.text.length > 60 ? mem.text.substring(0, 60) + "..." : mem.text;
-        const text = theme.fg("text", preview);
-        const tags = mem.tags && mem.tags.length > 0 ? theme.fg("dim", ` [${mem.tags.join(", ")}]`) : "";
-        lines.push(`  ${icon} ${id} ${text}${tags}`);
-      }
-      if (details.memories.length > 15) {
-        lines.push(`  ${theme.fg("dim", `...and ${details.memories.length - 15} more.`)}`);
-      }
-    }
-
-    // Single memory view (get)
-    if (details.action === "get" && details.target) {
-      lines.push("");
-      const mem = details.target;
-      lines.push(`  ${theme.fg("accent", "Memory #" + mem.id)}`);
-      lines.push(`  ${theme.fg("text", mem.text)}`);
-      if (mem.tags && mem.tags.length > 0) {
-        lines.push(`  ${theme.fg("dim", `Tags: ${mem.tags.join(", ")}`)}`);
-      }
-      const date = new Date(mem.created).toLocaleString();
-      lines.push(`  ${theme.fg("dim", `Created: ${date}`)}`);
-    }
-
+    const lines = [
+      ...renderMemorySummary(details, contentText, theme),
+      ...renderMemoryMatches(details, theme),
+      ...renderMemoryTarget(details, theme),
+    ];
     return new Text(lines.join("\n"));
   });
 }

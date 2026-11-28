@@ -897,6 +897,27 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 157 Weakness Updates (2026-11-27)
+
+### The User-Facing Renderers Had No Tests
+- **Severity:** HIGH (resolved in Cycle 157)
+- **Failure mode:** the four message renderers produced the TUI output the user actually sees, but not one of them had a test: a refactor could change the layout, the icons or the truncation without any suite noticing. The memory renderer also carried a **complexity of 26** in a single arrow function.
+- **Resolution:** 18 characterization tests were written first and still pass after the refactor; every render callback is now below the 20-line standard.
+- **Rule for future changes:** a renderer is UI code with a visible contract — it gets a test that asserts the rendered text before it is refactored.
+
+### The Renderer Capability Guard Was Duplicated Four Times
+- **Severity:** MEDIUM (resolved in Cycle 157)
+- **Failure mode:** every renderer checked `typeof api.registerMessageRenderer !== "function"` itself; a change to that contract had to be applied in four places, and a missed check would crash against an older SDK.
+- **Resolution:** `src/extensions/renderers/registration.ts` owns the guard and the callback type; the renderers only describe their output.
+- **Rule for future changes:** new renderers use `registerMessageRenderer`; the capability check lives in exactly one place.
+
+### The Shared Render Helpers Were Untested
+- **Severity:** MEDIUM (resolved in Cycle 157)
+- **Failure mode:** `src/extensions/utils/render-utils.ts` exports eleven colour helpers; ten of them were never called by a test, and the file did not even appear in the coverage report because only the renderers imported it.
+- **Resolution:** `src/tests/render-utils.test.ts` covers every helper, and the module now enters the coverage report with 100% of its functions covered.
+- **Rule for future changes:** a new shared helper is covered by the same test that pins its first caller.
+
+
 ## Cycle 156 Weakness Updates (2026-11-27)
 
 ### The Project Profile Was One 498-Line Module Without Tests

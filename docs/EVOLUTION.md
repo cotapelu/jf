@@ -1682,6 +1682,26 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 157 - Message Renderer Refactor And First UI Test Coverage (2026-11-27)
+
+### Progress
+- **Third budget paydown**: the function-length budget dropped from 143 to 135 and the complexity budget from 28 to 25; the constants were lowered in the same cycle.
+- **The visible output is now pinned**: the four TUI renderers went from zero tests to 18 characterization tests, and the shared colour helpers from zero to full coverage.
+- **Coverage improved on every axis** while the code was split: statements, branches, functions and lines are all above the Cycle 156 values.
+
+### Trajectory Adjustment
+The budget campaign moves to the session tool and the remaining large factories:
+1. P2 — `src/tools/session/operations/*` (ten files, 26–43 lines per operation).
+2. P2 — `src/extensions/capability-system/extension.ts` (56 lines) and `src/extensions/context-logger.ts` (36 lines).
+3. P2 — lower the budget constants after each batch.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The renderer tests assert the plain text of the TUI component; the colour mapping is exercised through a fake theme, so a change in the SDK colour palette would not be caught.
+- The team renderer still truncates a long task description with a hard-coded 40 characters and a message with 60; the limits are local constants and not configurable.
+- The renderers use `any` for the theme and the message payload, matching the SDK callback signature; a stricter SDK type would remove the casts.
+
+
 ## Cycle 156 - Project Profile Refactor And Session Store Performance (2026-11-27)
 
 ### Progress
