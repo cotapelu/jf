@@ -1682,6 +1682,25 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 161 - Git Status Bug Fix And Capability-System Paydown (2026-11-28)
+
+### Progress
+- **Seventh budget paydown**: the function-length budget dropped from 110 to 107 and the complexity budget from 22 to 21.
+- **A user-facing defect was fixed**: `git.status` reported the branch header as a staged file; the characterization suite that found it now prevents a regression.
+- **The largest function in the codebase is gone**: the git status capability went from 57 lines and a complexity of 13 to an 18-line orchestration function.
+
+### Trajectory Adjustment
+1. P2 — the master-tool commands are now the biggest cluster of long functions: `commands/git/status.ts` (51), `commands/master_tool/stats.ts` (49), `commands/dev/test.ts` (44, complexity 12), `commands/system/info.ts` (36) and `commands/demo/counter.ts` (24).
+2. P2 — `src/main.ts` `createRuntimeFactory` (45 lines) and `src/extensions/tools/bash-actions.ts` (`checkFieldTypes` 27 lines with a complexity of 17, `buildSingleActionHelp` 27 with a complexity of 13, `executeBashAction` 32).
+3. P2 — add `src/tests/session-operations.test.ts` so the whole session operation contract is visible in one file.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The git plugin capabilities (`add`, `branch`, `checkout`, `commit`, `diff`, `log`, `pull`, `push`) are 26 to 36 lines each and follow the same shape; they can be split with the same pattern.
+- `src/extensions/capability-system/plugins/git/renderers/status-renderer.ts` has a complexity of 15 and renders the status output; it is the twin of the capability that was fixed in this cycle.
+- The master-tool commands are covered by scattered suites; a dedicated suite per command family would make the refactors safer.
+
+
 ## Cycle 160 - Session Operations Refactor (2026-11-28)
 
 ### Progress

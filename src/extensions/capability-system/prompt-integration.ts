@@ -80,44 +80,61 @@ export function parseSlashCommand(input: string): string | null {
 // CAPABILITY DISCOVERY
 // ============================================================================
 
+/** The static description of the discovery capability. */
+const DISCOVERY_METADATA = {
+  id: "system.capabilities",
+  name: "List Capabilities",
+  description: "List all available capabilities, optionally filtered by tags.",
+  pluginId: "system",
+  promptSnippet: "{ capability: 'system.capabilities', params: { tag?: 'git' } }",
+  promptGuidelines: [
+    "Use this to discover what operations are available.",
+    "Optional filter by tag: system.capabilities({ tag: 'git' })",
+    "Returns list of capability IDs, names, and descriptions."
+  ],
+  tags: ["system", "meta"],
+  dependencies: []
+};
+
+/** The short description of one capability in the discovery list. */
+function discoveryEntry(cap: { id: string; name: string; description: string; tags: string[]; promptGuidelines: string[] }) {
+  return {
+    id: cap.id,
+    name: cap.name,
+    description: cap.description,
+    tags: cap.tags,
+    guidelines: cap.promptGuidelines.slice(0, 2)
+  };
+}
+
+/** The implementation of the discovery capability. */
+async function executeDiscovery(
+  _toolCallId: string,
+  params: Record<string, any>,
+  _signal: AbortSignal | null | undefined,
+  _onUpdate: any,
+  _ctx: any
+): Promise<any> {
+  const registry = getCapabilityRegistry();
+  const filterTag = params.tag as string | undefined;
+  const capabilities = filterTag ? registry.listByTag(filterTag) : registry.listAll();
+  const list = capabilities.map(discoveryEntry);
+
+  return {
+    content: [{ type: "text", text: JSON.stringify(list, null, 2) }],
+    details: { count: list.length, filter: filterTag },
+    isError: false
+  };
+}
+
 export function createCapabilityDiscoveryCapability(): Capability {
   return {
-    id: "system.capabilities",
-    name: "List Capabilities",
-    description: "List all available capabilities, optionally filtered by tags.",
-    pluginId: "system",
-    promptSnippet: "{ capability: 'system.capabilities', params: { tag?: 'git' } }",
-    promptGuidelines: [
-      "Use this to discover what operations are available.",
-      "Optional filter by tag: system.capabilities({ tag: 'git' })",
-      "Returns list of capability IDs, names, and descriptions."
-    ],
+    ...DISCOVERY_METADATA,
+    promptGuidelines: [...DISCOVERY_METADATA.promptGuidelines],
     parameters: Type.Object({
       tag: Type.Optional(Type.String({ description: "Filter by tag (e.g., 'git', 'test', 'analyze')" }))
     }),
-    execute: async (toolCallId: string, params: Record<string, any>, _signal: AbortSignal | null | undefined, _onUpdate: any, _ctx: any) => {
-      const registry = getCapabilityRegistry();
-      const filterTag = params.tag as string | undefined;
-      const capabilities = filterTag
-        ? registry.listByTag(filterTag)
-        : registry.listAll();
-
-      const list = capabilities.map(cap => ({
-        id: cap.id,
-        name: cap.name,
-        description: cap.description,
-        tags: cap.tags,
-        guidelines: cap.promptGuidelines.slice(0, 2)
-      }));
-
-      return {
-        content: [{ type: "text", text: JSON.stringify(list, null, 2) }],
-        details: { count: list.length, filter: filterTag },
-        isError: false
-      };
-    },
-    tags: ["system", "meta"],
-    dependencies: []
+    execute: executeDiscovery
   };
 }
 

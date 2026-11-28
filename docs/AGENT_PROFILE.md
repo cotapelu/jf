@@ -897,6 +897,21 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 161 Weakness Updates (2026-11-28)
+
+### A User-Facing Capability Misreported The Working Tree
+- **Severity:** HIGH (resolved in Cycle 161)
+- **Failure mode:** `git.status` counted the `## branch` header of the porcelain output as a staged file. Every call reported `Staged: 1` on a clean tree and listed the branch header as a file. The capability had no test, so nothing caught it.
+- **Resolution:** the porcelain output is split into the header and the file lines before the classification, and a characterization suite with eight cases now pins the behaviour.
+- **Rule for future changes:** every capability of the git plugin needs a test with a fake `ctx.exec`; the capability surface is what the agent actually uses.
+
+### The Longest Functions Were The Ones Without Tests
+- **Severity:** MEDIUM (partially resolved in Cycle 161)
+- **Failure mode:** the three functions refactored in this cycle (the git status capability, the registry prompt section and the discovery capability) were the longest ones in the capability system, and the first of them had a defect. The pattern is consistent: the untested code is also the oversized code.
+- **Resolution:** the git status capability now has a test suite; the registry and the discovery capability are covered by the Cycle 159 suite and are now compliant with the function budget.
+- **Plan:** continue the campaign with the master-tool commands (`commands/git/status.ts`, `commands/master_tool/stats.ts`, `commands/dev/test.ts`), which have the same profile.
+
+
 ## Cycle 160 Weakness Updates (2026-11-28)
 
 ### Every Session Operation Was One Long Function

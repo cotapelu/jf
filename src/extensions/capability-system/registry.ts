@@ -97,6 +97,30 @@ class RegistryImpl implements CapabilityRegistry {
   // SYSTEM PROMPT GENERATION
   // ============================================================================
 
+  /** The prompt lines of one capability. */
+  private formatCapabilityPrompt(cap: Capability): string[] {
+    const lines: string[] = [`### ${cap.name}`, `ID: \`${cap.id}\``, cap.description, ""];
+
+    if (cap.promptGuidelines && cap.promptGuidelines.length > 0) {
+      lines.push("**Guidelines:**");
+      for (const guideline of cap.promptGuidelines) {
+        lines.push(`- ${guideline}`);
+      }
+      lines.push("");
+    }
+
+    // Show parameters inline (simplified)
+    const paramSummary = this.summarizeParameters(cap.parameters);
+    if (paramSummary) {
+      lines.push(`**Parameters:** \`${paramSummary}\``);
+      lines.push("");
+    }
+
+    lines.push("---");
+    lines.push("");
+    return lines;
+  }
+
   getSystemPromptSection(options: CapabilityRegistry["getSystemPromptSection"] extends (...args: any) => any ? Parameters<CapabilityRegistry["getSystemPromptSection"]>[0] : any = {}): string {
     const capabilities = this.applyFilter(this.listAll(), options);
 
@@ -112,28 +136,7 @@ class RegistryImpl implements CapabilityRegistry {
     ];
 
     for (const cap of capabilities) {
-      lines.push(`### ${cap.name}`);
-      lines.push(`ID: \`${cap.id}\``);
-      lines.push(cap.description);
-      lines.push("");
-
-      if (cap.promptGuidelines && cap.promptGuidelines.length > 0) {
-        lines.push("**Guidelines:**");
-        for (const guideline of cap.promptGuidelines) {
-          lines.push(`- ${guideline}`);
-        }
-        lines.push("");
-      }
-
-      // Show parameters inline (simplified)
-      const paramSummary = this.summarizeParameters(cap.parameters);
-      if (paramSummary) {
-        lines.push(`**Parameters:** \`${paramSummary}\``);
-        lines.push("");
-      }
-
-      lines.push("---");
-      lines.push("");
+      lines.push(...this.formatCapabilityPrompt(cap));
     }
 
     return lines.join('\n');

@@ -5960,6 +5960,30 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 161 - Git Status Capability Bug Fix And Capability-System Paydown - 2026-11-28 02:05 UTC
+- **Type**: B (Bug Fix) + R (Refactor) + T (Test)
+- **Priority**: HIGH
+- **Duration**: ~40 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +8 tests (1650 passing across 162 files, up from 1642)
+- **Coverage Delta**: Statements 89.96% → **90.01%**, Branches 81.56% → **81.58%**, Functions 90.18% → **90.25%**, Lines 91.15% → **91.20%**
+- **Budget Delta**: function-length violations 110 → **107**, complexity violations 22 → **21**; the constants in `src/tools/release/quality-budget.ts` were lowered to 107/21 in the same cycle. The lint warnings dropped from 132 to **128**.
+- **Root Causes Fixed**:
+  - **The git status capability reported the branch header as a staged file.** `git status --porcelain --branch` starts its output with `## main...origin/main`; the classifier treated that header as a normal entry, so every call reported one staged file too many and listed `## main...origin/main` in the staged list. The capability had **no test**, so the defect survived since the plugin was written.
+  - `src/extensions/capability-system/plugins/git/capabilities/status.ts` was the **largest function in the codebase** (57 lines, complexity 13) and mixed the git call, the parsing, the formatting and the error handling.
+  - `CapabilityRegistry.getSystemPromptSection` (33 lines) and `createCapabilityDiscoveryCapability` (38 lines) were the two other long functions of the capability system.
+- **Changes**:
+  - New `src/tests/git-status-capability.test.ts` (8 tests) — a characterization suite written **before** the refactor: the branch and the file counts, the status code in front of the file name, the rendered summary, an empty working tree, a missing branch header, a failed git call and a thrown error. The first run of this suite **failed**: it proved the branch header was counted as a staged file.
+  - `status.ts`: the porcelain output is now split into the branch header and the file lines (`fileLines`), the files are classified by `classifyFiles`, the branch by `parseBranch`, the summary by `buildSummary` and the failures by `failureResult`/`errorResult`; `execute` is a thin orchestration function of 18 lines. The branch header is **no longer** counted as a file.
+  - `src/extensions/capability-system/registry.ts`: the prompt lines of one capability moved into `formatCapabilityPrompt`, the section builder now only joins them.
+  - `src/extensions/capability-system/prompt-integration.ts`: the static description of the discovery capability moved into `DISCOVERY_METADATA` (the guidelines array is copied per instance), the implementation into `executeDiscovery` and the list entries into `discoveryEntry`.
+- **Verification**: `npm run lint` → 0 errors, 128 warnings (down from 132); `npm run typecheck` → clean; 1650/1650 tests pass; the capability-system suites pass on their own (34 tests); `make all-gates` → exit 0 (72 ✓ lines); coverage 90.01/81.58/90.25/91.20; the quality budget reports 107/107 and 21/21.
+- **System Audit (10 dimensions)**: Business logic — the git status capability now reports the real working tree; the summary keeps the same lines. E2E — the capability is exercised through its public `execute` entry point with a fake `ctx.exec`. Concurrency — no shared state; the parsing helpers are pure. DB — N/A. Cache — N/A. Idempotency — the capability only reads the repository state. Failure scenarios — a non-zero exit code, a stderr payload and a thrown error are all mapped to an error result and covered by tests. Security — the capability runs `git status` with a fixed argument list, so no user input reaches the command line. Scalability — one process per call, the parsing is O(n) over the porcelain lines. Observability — the details carry the branch, the three file lists and the total count.
+- **Next**: `src/extensions/master-tool/commands/git/status.ts` (51 lines), `src/extensions/master-tool/commands/master_tool/stats.ts` (49 lines), `src/main.ts` `createRuntimeFactory` (45 lines) and `src/extensions/master-tool/commands/dev/test.ts` (44 lines, complexity 12), then lower the budget constants again.
+
+
+---
+
 ## Cycle 160 - Session Operations Refactor - 2026-11-28 01:20 UTC
 - **Type**: R (Refactor)
 - **Priority**: MEDIUM
