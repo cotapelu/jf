@@ -897,6 +897,27 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 159 Weakness Updates (2026-11-28)
+
+### The Capability System Was The Core Of The Architecture And Was Untested
+- **Severity:** HIGH (resolved in Cycle 159)
+- **Failure mode:** the registry, the guideline generator, the plugin loader, the prompt integration and the result renderer had **no tests** — the plugin system could break silently and the coverage report did not even show it, because the modules were only loaded dynamically.
+- **Resolution:** 45 new tests cover the registry, the guideline generator, the prompt integration, the renderer, the plugin loader and the extension factory; the modules are now part of the coverage denominator and the global numbers still pass the 80% gate.
+- **Rule for future changes:** a module that is loaded dynamically needs a test that imports it directly, otherwise it escapes both the tests and the coverage report.
+
+### A Renderer Used An Undefined Symbol
+- **Severity:** MEDIUM (resolved in Cycle 159)
+- **Failure mode:** `src/extensions/tools/bash-actions/glob-action.ts` called `new Text(...)` without importing `Text`; every render of the glob action threw `ReferenceError: Text is not defined`. No test rendered the action, so the crash stayed invisible.
+- **Resolution:** the import was added and the render paths are now covered by tests.
+- **Rule for future changes:** every `render` implementation needs at least one test that calls it.
+
+### The Coverage Denominator Was Smaller Than The Real Surface
+- **Severity:** MEDIUM (partially resolved in Cycle 159)
+- **Failure mode:** the coverage report only counted the modules that the tests imported. The dynamically loaded plugin modules were invisible, so the reported 92% overstated the real coverage.
+- **Resolution:** the capability-system modules are now imported by the tests and counted; the global statements dropped from 92.77% to 89.93% — a truthful number. The remaining dynamic surface (the plugin capability implementations under `src/extensions/capability-system/plugins/**`) is still outside the denominator.
+- **Rule for future changes:** when a new module enters the coverage report, check the global thresholds before the cycle is closed.
+
+
 ## Cycle 158 Weakness Updates (2026-11-27)
 
 ### The Network Tool Had No Tests And A Predictable Body File

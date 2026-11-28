@@ -5,6 +5,7 @@
  */
 
 import { Type } from "typebox";
+import { Text } from "@earendil-works/pi-tui";
 
 // ==================== SCHEMA ====================
 export const schema = Type.Object({

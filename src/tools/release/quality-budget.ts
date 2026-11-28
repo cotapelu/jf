@@ -35,7 +35,7 @@ export interface QualityMeasurement {
  * code change).
  */
 export const QUALITY_BUDGET: QualityBudget = {
-  maxFunctionLengthViolations: 129,
+  maxFunctionLengthViolations: 124,
   maxComplexityViolations: 23,
 };
 

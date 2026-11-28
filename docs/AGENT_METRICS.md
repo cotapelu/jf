@@ -5960,6 +5960,31 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 159 - Capability System Refactor And First Test Coverage - 2026-11-28 00:35 UTC
+- **Type**: R (Refactor) + T (Test) + B (Bug Fix)
+- **Priority**: HIGH
+- **Duration**: ~60 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +45 tests (1642 passing across 161 files, up from 1597)
+- **Coverage Delta**: The global coverage **denominator grew** because the capability-system modules entered the report for the first time (they were only loaded dynamically before). Statements 92.77% → **89.93%**, Branches 85.02% → **81.57%**, Functions 92.67% → **90.10%**, Lines 93.85% → **91.12%** — all still above the 80% gate, and the branches now sit 1.57 points above it instead of 5 points above a smaller denominator.
+- **Budget Delta**: function-length violations 129 → **124**, complexity violations unchanged at 23; the constants in `src/tools/release/quality-budget.ts` were lowered to 124/23 in the same cycle.
+- **Root Causes Fixed**:
+  - `src/extensions/capability-system/extension.ts` — the factory was a **56-line** function and the execute path another **28-line** closure; the module had **no test at all**, although it is the entry point of every capability.
+  - `src/extensions/tools/bash-actions/glob-action.ts` used `Text` **without importing it** → every render of the glob action threw `ReferenceError: Text is not defined`. The bug was invisible because nothing rendered the action.
+  - The capability system (registry, guideline generator, plugin loader, prompt integration, result renderer) had **0% test coverage** while being the core of the plugin architecture.
+- **Changes**:
+  - `extension.ts` split into focused helpers: `resolvePluginLoader`, `loadPlugins`, `registerDiscoveryCapability`, `renderPluginsOverview`, `registerPluginsCommand`, `appendPluginGuidelines`, `callCapability`, `executeCapability` and `runCapability`; the execution arguments moved into a `CapabilityExecution` object so no function carries an eight-parameter signature.
+  - `src/extensions/tools/bash-actions/glob-action.ts`: the missing `import { Text } from "@earendil-works/pi-tui"` was added — the renderer now works instead of throwing.
+  - New `src/tests/capability-system-extension.test.ts` (9 tests): the tool registration, the missing capability, an unknown capability with suggestions, a successful execution, a failing capability, a plugin loading error, the debug command in development mode and the render call.
+  - New `src/tests/capability-system-core.test.ts` (25 tests): the registry (register, duplicate, unregister, list by plugin and tag, search, statistics, prompt section), the guideline generator (parameters, custom guidelines, return schema, minimal parameters, example values), the prompt integration (capability section, slash commands, slash command parsing, the discovery capability), the result renderer (content, timing, empty result) and the glob action (command, base path, empty and non-empty render).
+  - New `src/tests/plugin-loader.test.ts` (11 tests): loading a plugin, the statistics, a single plugin by folder, a missing manifest, an invalid id, an empty capability list, a capability without an execute function, the collected errors of a broken plugin, the unload and the global loader reference.
+- **Verification**: `npm run lint` → 0 errors, 147 warnings (down from 152); `npm run typecheck` → clean; 1642/1642 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 89.93/81.57/90.10/91.12; the quality budget reports 124/124 and 23/23; the glob action renders without throwing.
+- **System Audit (10 dimensions)**: Business logic — the router still executes the capability, enriches the result and logs the completion; the plugin loader still validates the manifest and reports the errors per plugin. E2E — the router tool, the debug command and the renderers are exercised through their public entry points. Concurrency — the plugin loader keeps its own maps; the tests reset the global registry between the cases. DB — N/A. Cache — N/A. Idempotency — `loadAll` returns the same statistics on a second call; `unloadAll` removes every capability. Failure scenarios — a missing manifest, an invalid id, an empty capability list, a missing execute function, a broken JSON manifest, a failing capability and a plugin loading error are all covered. Security — the loader validates the plugin id and the manifest fields before registering anything. Scalability — the loader registers the capabilities per plugin, the registry indexes them by id, plugin and tag. Observability — the loader reports the load errors through the stats and the extension logs the plugin count.
+- **Next**: `src/tools/session/operations/*` (26–43 lines each) and `src/extensions/context-logger.ts` (36 lines), then lower the budget constants again.
+
+
+---
+
 ## Cycle 158 - HTTP Sub-Tool Hardening + Shared Request Validation - 2026-11-27 23:55 UTC
 - **Type**: S (Security) + R (Refactor) + T (Test)
 - **Priority**: HIGH

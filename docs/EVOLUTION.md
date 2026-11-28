@@ -1682,6 +1682,26 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 159 - Capability System Refactor And First Test Coverage (2026-11-28)
+
+### Progress
+- **Fifth budget paydown**: the function-length budget dropped from 129 to 124; the complexity budget stays at 23 because the split moved the complexity into smaller functions instead of removing it.
+- **The plugin architecture is covered**: 45 new tests over the registry, the guideline generator, the prompt integration, the result renderer, the plugin loader and the extension factory.
+- **A latent crash was fixed**: the glob action renderer used `Text` without importing it.
+- **The coverage denominator became honest**: the dynamically loaded capability-system modules are now part of the report, so the global numbers describe the real surface (89.93/81.57/90.10/91.12) instead of an optimistic subset.
+
+### Trajectory Adjustment
+1. P2 — `src/tools/session/operations/*` (26–43 lines each) and `src/extensions/context-logger.ts` (36 lines).
+2. P2 — the plugin capability implementations under `src/extensions/capability-system/plugins/**` are still outside the coverage denominator; the plugin loader test is the first step towards including them.
+3. P2 — lower the budget constants after each batch.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The plugin loader still watches the plugin folder in watch mode without a test; the watch path is the largest uncovered part of the loader.
+- `glob-action.ts` builds a shell command from the pattern without validating it; the bash tool validates the command afterwards, but the pattern itself is not restricted.
+- The registry is a global singleton; the tests reset it between the cases, which is safe in a single-process test run but not in a parallel one.
+
+
 ## Cycle 158 - HTTP Sub-Tool Hardening And Shared Request Validation (2026-11-27)
 
 ### Progress
