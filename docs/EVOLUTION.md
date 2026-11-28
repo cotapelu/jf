@@ -1682,6 +1682,20 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 164 - Bash Executor Abort Timer Fix (2026-11-28)
+
+### Progress
+- **A real defect closed with a red-first regression test**: the abort timer of the bash executor is now released in a `finally` block, so a failed command can no longer abort a signal it does not own.
+- **Test Delta**: +3 tests, 1663 across 164 files; coverage 90.06/81.59/90.36/91.18.
+- **The profile debt entry is closed**: the anticipated debt recorded in Cycle 163 is no longer open.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/master-tool/command-registry.ts`: `execute` (40 lines), `getCommandList` (30), `initializeOnce` (29), `loadCommandMetadata` (23) and `getCommandHelp` (complexity 12).
+2. P2 — the team tools: `team-ops-tool.ts` (`createTeamOpsTool` 39 lines plus four handlers of 22 to 25 lines) and `team-tool.ts` (`createTeamTool` 44 lines, `executeTeamCreation` 26 lines with a complexity of 14).
+3. P2 — the codebase plugin: `call_graph.ts` (`parseFile` 43 lines, three complexity violations), `metrics.ts` (`parseFile` 35 lines), `dependency_tree.ts` (`parseModule` 33 lines), `complexity.ts` (`parseAST` 28 lines).
+4. P2 — audit every remaining `setTimeout`/`clearTimeout` pair in the production sources and release the timer in a `finally` (the pattern that caused the defect of this cycle).
+
+
 ## Cycle 163 - Bash Action Executor Refactor (2026-11-28)
 
 ### Progress

@@ -897,6 +897,14 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 164 Weakness Updates (2026-11-28)
+
+### Timers Are Still Cleared By Hand In Several Places
+- **Severity:** MEDIUM (open)
+- **Failure mode:** the bash executor was the first place where a leaked timer was found, but the same pattern exists elsewhere: a timeout is armed before an awaited call and cleared after it. Any rejection between the two leaks the timer.
+- **Plan:** grep the production sources for `setTimeout` next to `clearTimeout` and convert every pair into a `try/finally`; the bash executor is now the reference implementation.
+
+
 ## Cycle 163 Weakness Updates (2026-11-28)
 
 ### The Highest-Privilege Surface Had The Worst Complexity
@@ -906,10 +914,10 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Rule for future changes:** the argument validation of the bash executor is a security boundary — it stays in pure functions with no side effects, and every new schema constraint gets a test.
 
 ### The Abort Timer Was Cleared Only On The Success Path
-- **Severity:** LOW (open, unchanged by this cycle)
-- **Failure mode:** `executeCommand` started a timer that dispatches an abort event and cleared it only after the awaited call returned. If `bashTool.execute` rejected, the timer stayed pending until the timeout fired.
-- **Status:** the behaviour was preserved during the refactor (the extraction only moved the code), so the defect is still open. The fix is a `try/finally` around the call.
-- **Plan:** fix it in the next bash-actions cycle together with a test that rejects the execution and asserts that no abort event is dispatched afterwards.
+- **Severity:** LOW (resolved in Cycle 164)
+- **Failure mode:** `executeCommand` started a timer that dispatches an abort event and cleared it only after the awaited call returned. If `bashTool.execute` rejected, the timer stayed pending until the timeout fired, and the late event aborted a signal that the caller may already have reused.
+- **Resolution:** the call is wrapped in a `try/finally` so the timer is always released, and `src/extensions/tools/__tests__/bash-actions-abort-timer.test.ts` pins the three cases (success, rejection, timeout).
+- **Rule for future changes:** every `setTimeout` in this codebase must be released in a `finally` block, and the test must assert the absence of the late event rather than only the happy path.
 
 
 ## Cycle 162 Weakness Updates (2026-11-28)

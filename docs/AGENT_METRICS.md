@@ -5960,6 +5960,23 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 164 - Bash Executor Abort Timer Fix - 2026-11-28 04:05 UTC
+- **Type**: F (Bug fix)
+- **Priority**: HIGH
+- **Duration**: ~25 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +3 tests (`src/extensions/tools/__tests__/bash-actions-abort-timer.test.ts`) — 1660 → **1663** tests across 163 → 164 files.
+- **Coverage Delta**: Statements 90.05% → **90.06%**, Branches 81.59% → **81.59%**, Functions 90.30% → **90.36%**, Lines 91.18% → **91.18%**
+- **Root Cause**: `BashActionExecutor.executeCommand` started a timer that dispatches an `abort` event on the caller's `AbortSignal` after the timeout, and cleared it **only after the awaited `bashTool.execute` returned**. When the execution rejected, the `await` threw and the `clearTimeout` line was skipped, so the timer stayed pending and fired an `abort` event on the signal long after the command had already failed — a late, spurious cancellation of whatever else shares that signal.
+- **Fix**: the call is now wrapped in `try { return await ... } finally { if (timeoutId) clearTimeout(timeoutId); }`, so the timer is released on success, on rejection and on an abort.
+- **Test Evidence (red → green)**: the new suite was written before the fix and **failed on the first run** ("clears the abort timer when the command rejects"). Re-running the same suite with the fix stashed (`git stash push src/extensions/tools/bash-actions.ts`) reproduced the failure, and with the fix applied all three cases pass: the timer is cleared on success, the timer is cleared on rejection, and a command that runs past its timeout still receives exactly one abort event.
+- **Verification**: `npm run lint` → 0 errors, 111 warnings (unchanged); `npm run typecheck` → clean; 1663/1663 tests pass; the four bash-action suites pass together (65 tests); `make all-gates` → exit 0 (72 ✓ lines); coverage 90.06/81.59/90.36/91.18; the quality budget stays 94/94 and 17/17.
+- **System Audit (10 dimensions)**: Business logic — only the lifetime of the timer changed; the abort on timeout is preserved. E2E — the executor is exercised through `execute()` with a real `AbortController`. Concurrency — the timer and the signal are the only shared objects; the `finally` guarantees the release happens before the promise settles. DB — N/A. Cache — untouched. Idempotency — a repeated execution still gets its own timer. Failure scenarios — the rejected execution is the fixed path; the timeout path is asserted separately. Security — an abort event can no longer leak into an unrelated later use of the same signal. Scalability — one timer per call, always released. Observability — unchanged.
+- **Next**: `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30, `initializeOnce` 29, `loadCommandMetadata` 23, `getCommandHelp` complexity 12), then the team tools and the codebase plugin capabilities.
+
+
+---
+
 ## Cycle 163 - Bash Action Executor Refactor - 2026-11-28 03:40 UTC
 - **Type**: R (Refactor)
 - **Priority**: HIGH

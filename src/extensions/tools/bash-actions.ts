@@ -319,15 +319,17 @@ export class BashActionExecutor {
     timeoutMs?: number
   ): Promise<any> {
     const timeoutId = this.startAbortTimer(signal, timeoutMs);
-    const result: any = await this.bashTool.execute(
-      this.buildToolCallId(actionName),
-      { command },
-      signal,
-      onUpdate,
-      this.ctx
-    );
-    if (timeoutId) clearTimeout(timeoutId);
-    return result;
+    try {
+      return await this.bashTool.execute(
+        this.buildToolCallId(actionName),
+        { command },
+        signal,
+        onUpdate,
+        this.ctx
+      );
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
   }
 
   /** The bash result of a raw command result. */
