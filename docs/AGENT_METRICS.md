@@ -5960,6 +5960,32 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 163 - Bash Action Executor Refactor - 2026-11-28 03:40 UTC
+- **Type**: R (Refactor)
+- **Priority**: HIGH
+- **Duration**: ~45 minutes
+- **Status**: ✅ Success
+- **Test Delta**: 0 new tests (1660 passing across 163 files) — the refactor is covered by the three existing bash-action suites (`bash-actions.test.ts`, `bash-actions.coverage.test.ts`, `bash-actions.gaps.test.ts`, 62 tests).
+- **Coverage Delta**: Statements 90.05% → **90.05%**, Branches 81.59% → **81.59%**, Functions 90.26% → **90.30%**, Lines 91.19% → **91.18%**
+- **Budget Delta**: function-length violations 101 → **94** (seven removed), complexity violations 21 → **17** (four removed); the constants in `src/tools/release/quality-budget.ts` were lowered to 94/17 in the same cycle. The lint warnings dropped from 122 to **111**.
+- **Root Causes Addressed**: `src/extensions/tools/bash-actions.ts` is the **highest-privilege surface** of the project — it validates the arguments of a shell action and runs the command. It carried the worst offenders of the whole codebase:
+  - `checkFieldTypes` — 27 lines with a **complexity of 17**: seven type and constraint checks chained in one `else if` ladder.
+  - `buildSingleActionHelp` — 27 lines with a complexity of 13: the arguments, the metrics and the options were built inline.
+  - `executeBashAction` — 32 lines: the two result shapes were inline.
+  - `handleBashMetaCommands` — 30 lines: three meta commands in one body.
+  - `handleResult` — 24 lines with a complexity of 13, `executeOrchestration` — 26 lines, `executeCommand` — 22 lines, `renderBashResult` — a complexity of 12.
+- **Changes**:
+  - The schema validation now runs through `checkValueType`, which delegates to `checkPrimitiveType` (string, number, boolean, integer) and `checkConstraints` (enum, minimum, maximum). The first matching error is reported, exactly as before.
+  - The help of one action is built by `buildActionArguments`, `buildActionMetrics` and `buildActionOptions`; `buildSingleActionHelp` only joins them.
+  - The meta commands have their own result builders (`listActionsResult`, `statsResult`, `helpResult`); `handleBashMetaCommands` is now a three-line dispatch.
+  - The action execution is split into `requireAction`, `runAction` and `executeOrchestration`; the result handling into `buildBashResult` and `cacheResult`; the command execution into `buildToolCallId` and `startAbortTimer`; the tool result into `bashActionResult` and `bashActionError`; the renderer into `renderBashHeader`.
+- **Verification**: `npm run lint` → 0 errors, 111 warnings (down from 122); `npm run typecheck` → clean; 1660/1660 tests pass; the three bash-action suites pass on their own (62 tests); `make all-gates` → exit 0 (72 ✓ lines); coverage 90.05/81.59/90.30/91.18; the quality budget reports 94/94 and 17/17; **no function in `src/extensions/tools/bash-actions.ts` reports a length or complexity warning any more**.
+- **System Audit (10 dimensions)**: Business logic — the validation order, the help text, the meta commands and the result shapes are unchanged; the existing suites assert them. E2E — the executor is exercised through `execute()` and the meta commands through the tool. Concurrency — the abort timer, the cache and the metrics keep their previous ownership; the extraction introduced no shared state. DB — N/A. Cache — the cache write still happens only for a successful code with a cache option. Idempotency — the same action with the same arguments still hits the cache. Failure scenarios — an unknown action, a type mismatch, a constraint violation, a failed command and a thrown error keep their messages. Security — the validation is the gate that protects the shell, and it still rejects a wrong type, an unknown enum value and an out-of-range number **before** the command is built. Scalability — the helpers are pure functions; one command execution per call. Observability — the metrics, the cache statistics and the error details are unchanged.
+- **Next**: `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30, `initializeOnce` 29, `loadCommandMetadata` 23, `getCommandHelp` complexity 12), `src/extensions/team/team-ops-tool.ts` (`createTeamOpsTool` 39 lines) and the codebase plugin capabilities, then lower the budget constants again.
+
+
+---
+
 ## Cycle 162 - SDK Entry Point And Master-Tool Command Refactor - 2026-11-28 02:55 UTC
 - **Type**: R (Refactor) + T (Test)
 - **Priority**: HIGH

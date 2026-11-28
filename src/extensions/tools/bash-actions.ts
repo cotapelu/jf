@@ -135,6 +135,34 @@ class TokenBucket {
 // 3. BASH ACTION EXECUTOR (Class)
 // ============================================================================
 
+/** The error message of a value whose primitive type does not match. */
+function checkPrimitiveType(value: any, type: string | undefined): string | null {
+  if (type === 'string') return typeof value !== 'string' ? 'Must be string' : null;
+  if (type === 'number') return typeof value !== 'number' ? 'Must be number' : null;
+  if (type === 'boolean') return typeof value !== 'boolean' ? 'Must be boolean' : null;
+  if (type === 'integer') return !Number.isInteger(value) ? 'Must be integer' : null;
+  return null;
+}
+
+/** The error message of a value that violates a schema constraint. */
+function checkConstraints(value: any, typeDef: any): string | null {
+  if (typeDef.enum && !typeDef.enum.includes(value)) {
+    return `Must be one of: ${typeDef.enum.join(', ')}`;
+  }
+  if (typeDef.minimum !== undefined && value < typeDef.minimum) {
+    return `>= ${typeDef.minimum}`;
+  }
+  if (typeDef.maximum !== undefined && value > typeDef.maximum) {
+    return `<= ${typeDef.maximum}`;
+  }
+  return null;
+}
+
+/** The error message of a value that does not match its schema type. */
+function checkValueType(value: any, typeDef: any): string | null {
+  return checkPrimitiveType(value, typeDef.type) ?? checkConstraints(value, typeDef);
+}
+
 export class BashActionExecutor {
   private actions = new Map<string, BashAction>();
   private bashTool: any;
@@ -173,17 +201,38 @@ export class BashActionExecutor {
     }
   }
 
+  /** The action of a name, with a readable error when it is unknown. */
+  private requireAction(actionName: string): BashAction {
+    const action = this.actions.get(actionName);
+    if (!action) {
+      const available = Array.from(this.actions.keys()).join(', ');
+      throw new Error(`Unknown action: ${actionName}. Available: ${available}`);
+    }
+    return action;
+  }
+
+  /** Run the action and return its raw result. */
+  private async runAction(
+    action: BashAction,
+    actionName: string,
+    args: any,
+    signal?: AbortSignal,
+    onUpdate?: AgentToolUpdateCallback<any>
+  ): Promise<any> {
+    this.enforceRateLimit(actionName);
+    this.validateArgsOrThrow(args, action.schema);
+    const command = this.buildCommand(action, args);
+    const timeoutMs = action.options?.timeout || 30000;
+    return await this.executeCommand(actionName, command, signal, onUpdate, timeoutMs);
+  }
+
   private async executeOrchestration(
     actionName: string,
     args: any,
     signal?: AbortSignal,
     onUpdate?: AgentToolUpdateCallback<any>
   ): Promise<BashResult> {
-    const action = this.actions.get(actionName);
-    if (!action) {
-      throw new Error(`Unknown action: ${actionName}. Available: ${Array.from(this.actions.keys()).join(', ')}`);
-    }
-
+    const action = this.requireAction(actionName);
     const startTime = Date.now();
     const cacheKey = this.makeCacheKey(actionName, args);
 
@@ -191,11 +240,7 @@ export class BashActionExecutor {
       const cached = await this.checkCache(cacheKey, startTime, actionName);
       if (cached) return cached;
 
-      this.enforceRateLimit(actionName);
-      this.validateArgsOrThrow(args, action.schema);
-      const command = this.buildCommand(action, args);
-      const timeoutMs = action.options?.timeout || 30000;
-      const result = await this.executeCommand(actionName, command, signal, onUpdate, timeoutMs);
+      const result = await this.runAction(action, actionName, args, signal, onUpdate);
       return this.handleResult(action, cacheKey, startTime, result);
     } catch (error: any) {
       this.updateMetrics(actionName, Date.now() - startTime, true, error.message);
@@ -255,6 +300,17 @@ export class BashActionExecutor {
     return command;
   }
 
+  /** The call id of one command execution. */
+  private buildToolCallId(actionName: string): string {
+    return `bash-${actionName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  /** The timer that aborts a command that runs too long. */
+  private startAbortTimer(signal?: AbortSignal, timeoutMs?: number): NodeJS.Timeout | null {
+    if (!signal) return null;
+    return setTimeout(() => signal.dispatchEvent(new Event('abort')), timeoutMs || 30000);
+  }
+
   private async executeCommand(
     actionName: string,
     command: string,
@@ -262,14 +318,9 @@ export class BashActionExecutor {
     onUpdate?: AgentToolUpdateCallback<any>,
     timeoutMs?: number
   ): Promise<any> {
-    let timeoutId: NodeJS.Timeout | null = null;
-    if (signal) {
-      timeoutId = setTimeout(() => signal.dispatchEvent(new Event('abort')), timeoutMs || 30000);
-    }
-
-    const toolCallId = `bash-${actionName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const timeoutId = this.startAbortTimer(signal, timeoutMs);
     const result: any = await this.bashTool.execute(
-      toolCallId,
+      this.buildToolCallId(actionName),
       { command },
       signal,
       onUpdate,
@@ -277,6 +328,22 @@ export class BashActionExecutor {
     );
     if (timeoutId) clearTimeout(timeoutId);
     return result;
+  }
+
+  /** The bash result of a raw command result. */
+  private buildBashResult(result: any, startTime: number): BashResult {
+    return {
+      stdout: result.content.map((c: any) => c.text).join('\n'),
+      stderr: result.details?.stderr || '',
+      code: result.details?.code || 0,
+      duration: Date.now() - startTime,
+    };
+  }
+
+  /** Store the result in the cache when the action allows it. */
+  private cacheResult(action: BashAction, cacheKey: string, bashResult: BashResult): void {
+    if (!action.options?.cache || bashResult.code !== 0) return;
+    this.cache.set(cacheKey, bashResult, action.options.cache.ttl);
   }
 
   private handleResult(
@@ -291,18 +358,8 @@ export class BashActionExecutor {
       );
     }
 
-    const stdout = result.content.map((c: any) => c.text).join('\n');
-    const bashResult: BashResult = {
-      stdout,
-      stderr: result.details?.stderr || '',
-      code: result.details?.code || 0,
-      duration: Date.now() - startTime,
-    };
-
-    if (action.options?.cache && bashResult.code === 0) {
-      this.cache.set(cacheKey, bashResult, action.options.cache.ttl);
-    }
-
+    const bashResult = this.buildBashResult(result, startTime);
+    this.cacheResult(action, cacheKey, bashResult);
     this.updateMetrics(action.name, bashResult.duration, false);
     return bashResult;
   }
@@ -346,25 +403,10 @@ export class BashActionExecutor {
     props: Record<string, any>
   ): Array<{ path?: string; message: string }> {
     const errors: Array<{ path?: string; message: string }> = [];
-    for (const [key, typeDefRaw] of Object.entries(props)) {
+    for (const [key, typeDef] of Object.entries(props)) {
       if (args[key] === undefined) continue;
-      const value = args[key];
-      const typeDef = typeDefRaw;
-      const type = typeDef.type;
-      if (type === 'string' && typeof value !== 'string')
-        errors.push({ path: key, message: 'Must be string' });
-      else if (type === 'number' && typeof value !== 'number')
-        errors.push({ path: key, message: 'Must be number' });
-      else if (type === 'boolean' && typeof value !== 'boolean')
-        errors.push({ path: key, message: 'Must be boolean' });
-      else if (type === 'integer' && !Number.isInteger(value))
-        errors.push({ path: key, message: 'Must be integer' });
-      else if (typeDef.enum && !typeDef.enum.includes(value))
-        errors.push({ path: key, message: `Must be one of: ${typeDef.enum.join(', ')}` });
-      else if (typeDef.minimum !== undefined && value < typeDef.minimum)
-        errors.push({ path: key, message: `>= ${typeDef.minimum}` });
-      else if (typeDef.maximum !== undefined && value > typeDef.maximum)
-        errors.push({ path: key, message: `<= ${typeDef.maximum}` });
+      const message = checkValueType(args[key], typeDef);
+      if (message) errors.push({ path: key, message });
     }
     return errors;
   }
@@ -428,31 +470,47 @@ export class BashActionExecutor {
     return this.actions.delete(name) ? this.actions.get(name) : undefined;
   }
 
+  /** The argument lines of the help of one action. */
+  private buildActionArguments(action: BashAction): string[] {
+    if (!action.schema?.properties) return [];
+    const props = action.schema.properties as Record<string, any>;
+    const required = action.schema.required || [];
+    const lines = ['\nArguments:'];
+    for (const [key, prop] of Object.entries(props)) {
+      const req = required.includes(key) ? '*' : '';
+      lines.push(`  ${key}${req} (${prop.type || 'any'}): ${prop.description || ''}`);
+    }
+    return lines;
+  }
+
+  /** The metrics line of the help of one action. */
+  private buildActionMetrics(actionName: string): string[] {
+    const m = this.metrics.get(actionName);
+    if (!m) return [];
+    return [
+      `\nMetrics: runs=${m.count}, avg=${Math.round(m.avgDuration)}ms, errors=${m.errors}`
+    ];
+  }
+
+  /** The option lines of the help of one action. */
+  private buildActionOptions(action: BashAction): string[] {
+    if (!action.options) return [];
+    const lines = ['\nOptions:'];
+    if (action.options.cache) lines.push(`  Cache: TTL=${action.options.cache.ttl}ms`);
+    if (action.options.rateLimit) {
+      lines.push(
+        `  Rate limit: ${action.options.rateLimit.max}/${action.options.rateLimit.windowMs}ms`
+      );
+    }
+    if (action.options.timeout) lines.push(`  Timeout: ${action.options.timeout}ms`);
+    return lines;
+  }
+
   private buildSingleActionHelp(actionName: string, action: BashAction): string {
     const lines: string[] = [`=== ${actionName} ===`, `\nDescription: ${action.description}`];
-    if (action.schema?.properties) {
-      lines.push('\nArguments:');
-      const props = action.schema.properties as Record<string, any>;
-      const required = action.schema.required || [];
-      for (const [key, prop] of Object.entries(props)) {
-        const req = required.includes(key) ? '*' : '';
-        lines.push(`  ${key}${req} (${prop.type || 'any'}): ${prop.description || ''}`);
-      }
-    }
-    const m = this.metrics.get(actionName);
-    if (m)
-      lines.push(
-        `\nMetrics: runs=${m.count}, avg=${Math.round(m.avgDuration)}ms, errors=${m.errors}`
-      );
-    if (action.options) {
-      lines.push('\nOptions:');
-      if (action.options.cache) lines.push(`  Cache: TTL=${action.options.cache.ttl}ms`);
-      if (action.options.rateLimit)
-        lines.push(
-          `  Rate limit: ${action.options.rateLimit.max}/${action.options.rateLimit.windowMs}ms`
-        );
-      if (action.options.timeout) lines.push(`  Timeout: ${action.options.timeout}ms`);
-    }
+    lines.push(...this.buildActionArguments(action));
+    lines.push(...this.buildActionMetrics(actionName));
+    lines.push(...this.buildActionOptions(action));
     return lines.join('\n');
   }
 
@@ -552,35 +610,70 @@ function ensureExecutor(ctx: ExtensionContext): BashActionExecutor {
   return actionExecutor;
 }
 
+/** The result of the `list` meta command. */
+function listActionsResult(executor: BashActionExecutor): AgentToolResult<any> {
+  return {
+    content: [{ type: 'text', text: executor.getHelp() }],
+    details: { actions: executor.listActions() },
+    isError: false,
+  };
+}
+
+/** The result of the `stats` meta command. */
+function statsResult(executor: BashActionExecutor): AgentToolResult<any> {
+  const stats = executor.getStats();
+  const text = [
+    `Bash Action Stats`,
+    `Actions: ${stats.totalActions}`,
+    `Cache: ${stats.cacheSize} (hits ${stats.cacheHits}, miss ${stats.cacheMisses}, rate ${stats.cacheHitRate.toFixed(1)}%)`,
+  ].join('\n');
+  return { content: [{ type: 'text', text }], details: stats, isError: false };
+}
+
+/** The result of the help meta command. */
+function helpResult(executor: BashActionExecutor, action: string): AgentToolResult<any> {
+  return {
+    content: [{ type: 'text', text: executor.getHelp(action) }],
+    details: { action },
+    isError: false,
+  };
+}
+
 function handleBashMetaCommands(
   executor: BashActionExecutor,
   action: string,
   args: any
 ): AgentToolResult<any> | null {
-  if (action === 'list') {
-    return {
-      content: [{ type: 'text', text: executor.getHelp() }],
-      details: { actions: executor.listActions() },
-      isError: false,
-    };
-  }
-  if (action === 'stats') {
-    const stats = executor.getStats();
-    const text = [
-      `Bash Action Stats`,
-      `Actions: ${stats.totalActions}`,
-      `Cache: ${stats.cacheSize} (hits ${stats.cacheHits}, miss ${stats.cacheMisses}, rate ${stats.cacheHitRate.toFixed(1)}%)`,
-    ].join('\n');
-    return { content: [{ type: 'text', text }], details: stats, isError: false };
-  }
+  if (action === 'list') return listActionsResult(executor);
+  if (action === 'stats') return statsResult(executor);
   if (Object.keys(args).length === 0 && executor.getAction(action)) {
-    return {
-      content: [{ type: 'text', text: executor.getHelp(action) }],
-      details: { action },
-      isError: false,
-    };
+    return helpResult(executor, action);
   }
   return null;
+}
+
+/** The result of a finished bash action. */
+function bashActionResult(action: string, result: any): AgentToolResult<any> {
+  return {
+    content: [{ type: 'text', text: result.stdout }],
+    details: {
+      action,
+      duration: result.duration,
+      code: result.code,
+      cached: result.cached,
+      stderr: result.stderr,
+    },
+    isError: result.code !== 0,
+  };
+}
+
+/** The result of a failed bash action. */
+function bashActionError(action: string, error: any): AgentToolResult<any> {
+  return {
+    content: [{ type: 'text', text: `❌ ${error.message}` }],
+    details: { action, error: error.message },
+    isError: true,
+  };
 }
 
 async function executeBashAction(
@@ -596,24 +689,19 @@ async function executeBashAction(
   if (metaResult) return metaResult;
   try {
     const result = await executor.execute(action, args, signal, onUpdate);
-    return {
-      content: [{ type: 'text', text: result.stdout }],
-      details: {
-        action,
-        duration: result.duration,
-        code: result.code,
-        cached: result.cached,
-        stderr: result.stderr,
-      },
-      isError: result.code !== 0,
-    };
+    return bashActionResult(action, result);
   } catch (error: any) {
-    return {
-      content: [{ type: 'text', text: `❌ ${error.message}` }],
-      details: { action, error: error.message },
-      isError: true,
-    };
+    return bashActionError(action, error);
   }
+}
+
+/** The header lines of a rendered bash result. */
+function renderBashHeader(result: any, theme: Theme): string[] {
+  const details = result.details || {};
+  const lines: string[] = [];
+  if (details.cached) lines.push(theme.fg('dim', '[CACHED]'));
+  if (details.duration) lines.push(theme.fg('dim', `${details.duration}ms`));
+  return lines;
 }
 
 function renderBashResult(
@@ -623,11 +711,9 @@ function renderBashResult(
   _context?: any
 ): any {
   const details = result.details || {};
-  const lines: string[] = [];
   if (options.isPartial) return new Text(`Executing ${details.action || '...'}`);
   if (result.isError) return new Text(`❌ ${details.action || 'Error'}: ${details.error || ''}`);
-  if (details.cached) lines.push(theme.fg('dim', '[CACHED]'));
-  if (details.duration) lines.push(theme.fg('dim', `${details.duration}ms`));
+  const lines = renderBashHeader(result, theme);
   if (result.content?.[0]?.text) lines.push(result.content[0].text);
   return new Text(lines.join('\n'));
 }

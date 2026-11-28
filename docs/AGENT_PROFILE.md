@@ -897,6 +897,21 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 163 Weakness Updates (2026-11-28)
+
+### The Highest-Privilege Surface Had The Worst Complexity
+- **Severity:** HIGH (resolved in Cycle 163)
+- **Failure mode:** `bash-actions.ts` validates the arguments of a shell action before the command is built. Its `checkFieldTypes` had a complexity of 17 and its help builder a complexity of 13 — the two places where a mistake lets an unexpected value reach the shell. The file carried eleven of the worst violations in the project.
+- **Resolution:** the validation is now two small pure functions, the help is three builders, and every function in the file is at most 20 lines with a complexity of at most 10. The three existing suites (62 tests) pin the behaviour.
+- **Rule for future changes:** the argument validation of the bash executor is a security boundary — it stays in pure functions with no side effects, and every new schema constraint gets a test.
+
+### The Abort Timer Was Cleared Only On The Success Path
+- **Severity:** LOW (open, unchanged by this cycle)
+- **Failure mode:** `executeCommand` started a timer that dispatches an abort event and cleared it only after the awaited call returned. If `bashTool.execute` rejected, the timer stayed pending until the timeout fired.
+- **Status:** the behaviour was preserved during the refactor (the extraction only moved the code), so the defect is still open. The fix is a `try/finally` around the call.
+- **Plan:** fix it in the next bash-actions cycle together with a test that rejects the execution and asserts that no abort event is dispatched afterwards.
+
+
 ## Cycle 162 Weakness Updates (2026-11-28)
 
 ### The SDK Entry Point Had No Test

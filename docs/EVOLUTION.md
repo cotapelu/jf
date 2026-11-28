@@ -1682,6 +1682,25 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 163 - Bash Action Executor Refactor (2026-11-28)
+
+### Progress
+- **Ninth budget paydown and the first complexity paydown of this size**: the function-length budget dropped from 101 to 94 and the complexity budget from 21 to 17 — eleven violations removed in one cycle.
+- **The shell boundary is now simple**: every function in `src/extensions/tools/bash-actions.ts` is at most 20 lines with a complexity of at most 10, and the validation of the arguments is two pure functions.
+- **The lint warnings dropped** from 122 to 111.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/master-tool/command-registry.ts` is the next registry-shaped file with four long functions (`execute` 40 lines, `getCommandList` 30, `initializeOnce` 29, `loadCommandMetadata` 23) and one complexity violation (`getCommandHelp` 12); it is covered by the master-tool suites.
+2. P2 — the team surface: `team-ops-tool.ts` (`createTeamOpsTool` 39 lines, four handlers of 22 to 25 lines) and `team-tool.ts` (`createTeamTool` 44 lines, `executeTeamCreation` 26 lines with a complexity of 14).
+3. P2 — the codebase plugin: `call_graph.ts` (`parseFile` 43 lines, three complexity violations), `metrics.ts` (`parseFile` 35 lines), `dependency_tree.ts` (`parseModule` 33 lines) and `complexity.ts` (`parseAST` 28 lines).
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The abort timer of `executeCommand` is still cleared only on the success path; a rejected execution leaves the timer pending until the timeout fires. The fix is a `try/finally` and a regression test (recorded in `docs/AGENT_PROFILE.md`).
+- `bash-actions.ts` still keeps the executor in a module-level singleton (`actionExecutor`), which makes the state shared between the tool invocations of a process.
+- The `checkValueType` helper compares a loosely typed value against the numeric constraints of the schema; a string that looks like a number would pass the `minimum` check.
+
+
 ## Cycle 162 - SDK Entry Point And Master-Tool Command Refactor (2026-11-28)
 
 ### Progress
