@@ -1682,6 +1682,26 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 158 - HTTP Sub-Tool Hardening And Shared Request Validation (2026-11-27)
+
+### Progress
+- **Fourth budget paydown**: the function-length budget dropped from 131 to 129 and the complexity budget from 25 to 23; the constants were lowered in the same cycle.
+- **The network path is now covered**: the HTTP sub-tool went from zero tests to 14, and its input validation is shared with the sub-tool loader.
+- **Three concrete vulnerabilities closed**: the local-file vector (`file://` URLs), the symlink vector (the predictable body file) and the unbounded timeout.
+
+### Trajectory Adjustment
+The budget campaign moves to the remaining large factories, and the security pass continues in parallel:
+1. P2 — `src/extensions/capability-system/extension.ts` (56 lines) and `src/tools/session/operations/*` (26–43 lines each).
+2. P2 — `src/extensions/tools/sub-tools/http.ts` is now compliant; the next network surface is `src/extensions/tools/bash-actions.ts` (a `checkFieldTypes` helper with a complexity of 17).
+3. P2 — lower the budget constants after each batch.
+4. P3 — revisit the dated N/A gates (11, 12, 19, 20, 22, 23) when the corresponding capabilities exist (review target 2027-05-27).
+
+### Anticipated Debt
+- The `user` option still passes basic-auth credentials to curl as a command-line argument, where they are visible in the process list. The loader variant puts the request body into the command string as well, where it can appear in the tool log.
+- The loader variant and the HTTP tool still build different curl commands (inline body versus a temporary file) because the loader runs through the bash tool, which validates a command string.
+- `http-request.ts` does not restrict private or link-local address ranges; a request to `http://169.254.169.254/` is still possible, which matters in a cloud environment.
+
+
 ## Cycle 157 - Message Renderer Refactor And First UI Test Coverage (2026-11-27)
 
 ### Progress

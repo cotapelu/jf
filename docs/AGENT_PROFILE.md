@@ -897,6 +897,21 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 158 Weakness Updates (2026-11-27)
+
+### The Network Tool Had No Tests And A Predictable Body File
+- **Severity:** HIGH (resolved in Cycle 158)
+- **Failure mode:** `executeHttp` was a 56-line function with a complexity of 18 and zero tests. It wrote the request body to a predictable temp path, leaked that file when the request failed, accepted every URL scheme and forwarded the timeout unchecked.
+- **Resolution:** the tool is split into validated, tested pieces: the body lives in an exclusive `mkdtemp` directory with mode `0600` and is always removed, the URL must be `http`/`https`, the method is whitelisted and the timeout is clamped.
+- **Rule for future changes:** a tool that reaches the network validates its input in `http-request.ts` and gets a test for every rejection path.
+
+### The Request Validation Was Duplicated In Two Places
+- **Severity:** MEDIUM (resolved in Cycle 158)
+- **Failure mode:** the sub-tool loader had its own URL check (`new URL(url)`), which accepted `file://` and rejected nothing else, while the HTTP tool checked nothing at all.
+- **Resolution:** both call `parseHttpRequest`; the loader keeps its own curl shape (inline body, `--fail`) but shares the validation.
+- **Rule for future changes:** one validation module for one protocol — the loader and the tool must not drift apart.
+
+
 ## Cycle 157 Weakness Updates (2026-11-27)
 
 ### The User-Facing Renderers Had No Tests

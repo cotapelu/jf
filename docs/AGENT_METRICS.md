@@ -5960,6 +5960,33 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 158 - HTTP Sub-Tool Hardening + Shared Request Validation - 2026-11-27 23:55 UTC
+- **Type**: S (Security) + R (Refactor) + T (Test)
+- **Priority**: HIGH
+- **Duration**: ~45 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +14 tests (1597 passing across 158 files, up from 1583)
+- **Coverage Delta**: Statements 92.68% → **92.77%** (+0.09), Branches 84.87% → **85.02%** (+0.15), Functions 92.61% → **92.67%** (+0.06), Lines 93.78% → **93.85%** (+0.07)
+- **Budget Delta**: function-length violations 131 → **129**, complexity violations 25 → **23**; the constants in `src/tools/release/quality-budget.ts` were lowered to the new values in the same cycle.
+- **Root Causes Fixed**:
+  - `src/extensions/tools/sub-tools/http.ts` was a **56-line** function with a **complexity of 18** that had **no test at all**: the tool that performs network requests was the least verified code in the tool chain.
+  - The request body was written to a **predictable** path (`${tmpdir()}/curl-data-${Date.now()}-${random}.txt`). A local attacker who creates that path as a symlink redirects the request body to an arbitrary file.
+  - The temporary body file was only removed on the **success path**; a failed request leaked the body (potentially containing credentials) into the temp folder.
+  - The URL was passed to curl **without a scheme check**, so `file://` and `ftp://` URLs could read local files or reach non-HTTP protocols.
+  - The timeout was forwarded to curl unchecked, so a caller could request a timeout of several days.
+  - The method was forwarded unchecked, and the sub-tool loader carried its **own, weaker** copy of the URL validation.
+- **Changes**:
+  - New `src/extensions/tools/sub-tools/http-request.ts`: `parseHttpRequest` validates and normalizes the external input — the URL must be `http`/`https`, the method must be one of GET/POST/PUT/DELETE/PATCH/HEAD, the timeout is clamped to 300 s, and only string headers survive.
+  - `src/extensions/tools/sub-tools/http.ts`: `executeHttp` is now a small orchestration function (`runRequest` performs the request, the body file is always removed in a `finally`), the body is written into an **exclusive** `mkdtemp` directory with mode `0600`, and curl runs with `-sS` so the progress meter no longer replaces an empty response body.
+  - `src/extensions/tools/subtool-loader.ts`: the loader now uses the same `parseHttpRequest` validation and the same method/timeout rules instead of its own URL check.
+  - New `src/tests/http-subtool.test.ts` (14 tests): the defaults, the method and URL validation, the timeout clamp, the header filter, the curl arguments, the body file (content, private directory, removal), the rejected requests and the error paths — all against a fake `ctx.exec`, so no network access is needed.
+- **Verification**: `npm run lint` → 0 errors, 152 warnings (down from 156); `npm run typecheck` → clean; 1597/1597 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 92.77/85.02/92.67/93.85; the quality budget reports 129/129 and 23/23; the HTTP sub-tool and the loader produce no function-length or complexity warning any more.
+- **System Audit (10 dimensions)**: Business logic — the curl invocation keeps its original arguments; the new guards only reject requests that were unsafe or invalid before. E2E — the tool still returns the stdout of the request and the exit code in the details. Concurrency — the body file belongs to a single request and is removed in a `finally`; no shared state. DB — N/A. Cache — N/A. Idempotency — a repeated request creates a fresh body file and leaves none behind. Failure scenarios — a missing url, a malformed url, a foreign scheme, an unsupported method, a curl error and a non-zero exit code are all covered by tests. Security — the scheme restriction removes the local-file vector, the exclusive body file removes the symlink vector, the timeout is bounded, and the credentials of the `user` option stay in the curl arguments exactly as before (documented debt below). Scalability — one request spawns one curl process and one temporary directory. Observability — the details carry the url, the method and the exit code; the error messages name the rejected parameter.
+- **Next**: continue the campaign with `src/extensions/capability-system/extension.ts` (56 lines) and `src/tools/session/operations/*` (26–43 lines each), then lower the budget constants again.
+
+
+---
+
 ## Cycle 157 - Message Renderer Refactor + First UI Test Coverage - 2026-11-27 23:30 UTC
 - **Type**: R (Refactor) + T (Test)
 - **Priority**: HIGH

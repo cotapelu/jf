@@ -35,8 +35,8 @@ export interface QualityMeasurement {
  * code change).
  */
 export const QUALITY_BUDGET: QualityBudget = {
-  maxFunctionLengthViolations: 131,
-  maxComplexityViolations: 25,
+  maxFunctionLengthViolations: 129,
+  maxComplexityViolations: 23,
 };
 
 export const FUNCTION_LENGTH_RULE = "max-lines-per-function";

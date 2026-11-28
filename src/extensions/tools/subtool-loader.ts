@@ -14,6 +14,7 @@
  */
 
 import type { ExtensionAPI, ToolDefinition, ExtensionContext } from "@earendil-works/pi-coding-agent"; // AgentToolResult unused
+import { type HttpRequest, parseHttpRequest } from "./sub-tools/http-request.js";
 import {
   createReadToolDefinition,
   createLsToolDefinition,
@@ -79,26 +80,30 @@ function createReadToolWrapper(cwd: string): ToolDefinition {
  * Execute a subtool call.
  * Validates subtool, routes to appropriate SDK tool, returns standardized result.
  */
-async function handleHttpSubtool(tool: any, toolCallId: string, args: any, signal?: AbortSignal, onUpdate?: any, ctx?: any): Promise<any> {
-  const { url, method = "GET", headers, body } = args as { url: string; method?: string; headers?: Record<string, string>; body?: string };
-  if (!url) {
-    return { isError: true, content: [{ type: "text", text: "Missing required parameter: url" }], details: undefined };
-  }
-  try { new URL(url); } catch {
-    return { isError: true, content: [{ type: "text", text: `Invalid URL: ${url}` }], details: undefined };
-  }
+/** Build the curl command of the loader variant (the body stays inline). */
+function buildLoaderCurlArgs(request: HttpRequest): string[] {
   const curlArgs: string[] = ["-sS", "--fail"];
-  if (method && method !== "GET") curlArgs.push("-X", method);
-  if (headers && typeof headers === "object") Object.entries(headers).forEach(([k, v]) => curlArgs.push("-H", `${k}: ${v}`));
-  if (body) curlArgs.push("-d", body);
-  curlArgs.push(url);
-  const command = `curl ${curlArgs.map(a => JSON.stringify(a)).join(' ')}`;
+  if (request.method !== "GET") curlArgs.push("-X", request.method);
+  for (const [key, value] of Object.entries(request.headers)) curlArgs.push("-H", `${key}: ${value}`);
+  if (request.body) curlArgs.push("-d", typeof request.body === "string" ? request.body : JSON.stringify(request.body));
+  curlArgs.push(request.url);
+  return curlArgs;
+}
+
+async function handleHttpSubtool(tool: any, toolCallId: string, args: any, signal?: AbortSignal, onUpdate?: any, ctx?: any): Promise<any> {
+  let request: HttpRequest;
+  try {
+    request = parseHttpRequest(args);
+  } catch (error: any) {
+    return { isError: true, content: [{ type: "text", text: error.message }], details: undefined };
+  }
+  const command = `curl ${buildLoaderCurlArgs(request).map((a) => JSON.stringify(a)).join(" ")}`;
   // @ts-ignore
   const result: any = await tool.execute(toolCallId, { command }, signal, onUpdate, ctx);
   return {
     isError: result?.isError ?? false,
     content: result?.content ?? [{ type: "text", text: result?.output ?? "No output" }],
-    details: { ...result?.details, url, method, headers },
+    details: { ...result?.details, url: request.url, method: request.method, headers: request.headers },
   };
 }
 async function handleGenericSubtool(tool: any, toolCallId: string, args: any, signal?: AbortSignal, onUpdate?: any, ctx?: any): Promise<any> {
