@@ -1,1 +1,0 @@
-export class MyClass { static greet() { return 'hi'; } }

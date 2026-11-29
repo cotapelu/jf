@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-11-27T22:33:44.902Z
+// Generated: 2026-11-29T03:16:32.083Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -764,13 +764,13 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0.571,
-        output: 2.286,
+        input: 0.5,
+        output: 2.18,
         cacheRead: 0,
         cacheWrite: 0,
       },
-      contextWindow: 128000,
-      maxTokens: 32000,
+      contextWindow: 163840,
+      maxTokens: 147456,
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-v3.1-terminus": {
       id: "deepseek/deepseek-v3.1-terminus",
@@ -867,7 +867,7 @@ export const CUSTOM_MODELS = {
       input: ["text"],
       cost: {
         input: 0.0456,
-        output: 0.3,
+        output: 0.27,
         cacheRead: 0.035,
         cacheWrite: 0,
       },
@@ -900,9 +900,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0.70487,
-        output: 1.5228,
-        cacheRead: 0.21,
+        input: 0.89,
+        output: 1.5069,
+        cacheRead: 0.2,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
@@ -934,13 +934,13 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.0507,
-        output: 0.2028,
-        cacheRead: 0.001014,
+        input: 0.051,
+        output: 0.567,
+        cacheRead: 0.018,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
-      maxTokens: 393216,
+      maxTokens: 943718,
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-v4.1-flash-1017": {
       id: "deepseek/deepseek-v4.1-flash-1017",
@@ -1462,7 +1462,7 @@ export const CUSTOM_MODELS = {
       input: ["text", "image"],
       cost: {
         input: 0.044,
-        output: 0.158,
+        output: 0.157,
         cacheRead: 0.022,
         cacheWrite: 0,
       },
@@ -1495,9 +1495,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0,
-        output: 0,
-        cacheRead: 0,
+        input: 1,
+        output: 5.2,
+        cacheRead: 0.2,
         cacheWrite: 0,
       },
       contextWindow: 1000000,
@@ -2861,7 +2861,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 262144,
-      maxTokens: 16384,
+      maxTokens: 235929,
     } satisfies Model<"openai-completions">,
     "nvidia/nemotron-3-ultra-550b-a55b:free": {
       id: "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -2929,7 +2929,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 1048576,
-      maxTokens: 943718,
+      maxTokens: 131072,
     } satisfies Model<"openai-completions">,
     "nvidia/nemotron-3.5-super-vl:free": {
       id: "nvidia/nemotron-3.5-super-vl:free",
@@ -4323,7 +4323,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 131072,
-      maxTokens: 117964,
+      maxTokens: 65536,
     } satisfies Model<"openai-completions">,
     "openai/gpt-oss-safeguard-120b": {
       id: "openai/gpt-oss-safeguard-120b",
@@ -4733,23 +4733,6 @@ export const CUSTOM_MODELS = {
       contextWindow: 131072,
       maxTokens: 117964,
     } satisfies Model<"openai-completions">,
-    "qwen/qwen3-235b-a22b-thinking-2507": {
-      id: "qwen/qwen3-235b-a22b-thinking-2507",
-      name: "Qwen: Qwen3 235B A22B Thinking 2507",
-      api: "openai-completions",
-      provider: "kilo",
-      baseUrl: "https://api.kilo.ai/api/gateway",
-      reasoning: true,
-      input: ["text"],
-      cost: {
-        input: 0.45,
-        output: 3.5,
-        cacheRead: 0,
-        cacheWrite: 0,
-      },
-      contextWindow: 128000,
-      maxTokens: 16384,
-    } satisfies Model<"openai-completions">,
     "qwen/qwen3-30b-a3b": {
       id: "qwen/qwen3-30b-a3b",
       name: "Qwen3 30B A3B",
@@ -5014,13 +4997,13 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.038,
-        output: 0.057,
-        cacheRead: 0.035,
+        input: 0.0425,
+        output: 0.0625,
+        cacheRead: 0.03825,
         cacheWrite: 0,
       },
       contextWindow: 262144,
-      maxTokens: 235929,
+      maxTokens: 40960,
     } satisfies Model<"openai-completions">,
     "qwen/qwen3.5-flash": {
       id: "qwen/qwen3.5-flash",
@@ -5134,8 +5117,8 @@ export const CUSTOM_MODELS = {
       input: ["text", "image"],
       cost: {
         input: 0.05,
-        output: 0.69,
-        cacheRead: 0.024,
+        output: 0.7,
+        cacheRead: 0.025,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -5240,8 +5223,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.25,
         cacheWrite: 0,
       },
-      contextWindow: 262144,
-      maxTokens: 65536,
+      contextWindow: 1000000,
+      maxTokens: 900000,
     } satisfies Model<"openai-completions">,
     "qwen/qwen3.8-27b": {
       id: "qwen/qwen3.8-27b",
@@ -6511,7 +6494,7 @@ export const CUSTOM_MODELS = {
       input: ["text"],
       cost: {
         input: 0.0456,
-        output: 0.3,
+        output: 0.27,
         cacheRead: 0.035,
         cacheWrite: 0,
       },
