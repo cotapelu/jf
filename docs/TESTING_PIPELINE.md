@@ -62,7 +62,7 @@ Every gate fails fast: the first failing gate aborts the run with a non-zero exi
 
 | # | Gate | Target | Implementation | Status |
 |---|------|--------|----------------|--------|
-| 17 | Performance Sanity | `performance-sanity` | `src/tools/release/cli-smoke.ts --suite=performance` enforces a 3000 ms startup budget for a non-interactive CLI invocation (measured baseline ~1.2 s). | ✅ Active |
+| 17 | Performance Sanity | `performance-sanity` | `src/tools/release/cli-smoke.ts --suite=performance` enforces a 1000 ms startup budget for a non-interactive CLI invocation (measured baseline ~0.06 s since Cycle 166: `--help` and `--version` no longer load the Pi SDK; the agent mode still does, which costs ~2 s). | ✅ Active |
 | 18 | Load/Stress Test | `load-stress` | `src/tools/release/stress-check.ts` performs 500 concurrent registrations/updates/reads against the shared session registry and fails on lost updates, duplicated ids or a budget overrun. | ✅ Active |
 | 19 | Endurance Test | `endurance` | A multi-hour soak needs a long-lived process; jf is a short-lived CLI/SDK. Explicitly justified and dated (reviewed 2026-11-27, revisit with the long-running agent daemon, target 2027-05-27). | ➖ N/A (dated) |
 | 20 | Spike Test | `spike-test` | Memory spikes require a sustained process; Gate 18 covers the bounded path. Explicitly justified and dated (reviewed 2026-11-27, revisit 2027-05-27). | ➖ N/A (dated) |

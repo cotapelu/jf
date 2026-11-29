@@ -1,5 +1,3 @@
-import { parseArgs } from "@earendil-works/pi-coding-agent";
-
 export type SessionAction = "list" | "info" | "delete" | "create" | "switch" | "rename" | "tag" | "help";
 
 export interface CliOptions {
@@ -17,6 +15,22 @@ export interface CliOptions {
   print: boolean;
 }
 
+/** The subset of the SDK argument result that the CLI uses. */
+export interface SdkParsedArgs {
+  messages: string[];
+  unknownFlags: Map<string, string | boolean>;
+  diagnostics: Array<{ type: string; message: string }>;
+  help?: boolean;
+  version?: boolean;
+  continue?: boolean;
+  resume?: boolean;
+  session?: string;
+  model?: string;
+  provider?: string;
+  mode?: string;
+  print?: boolean;
+}
+
 export type CliCommand =
   | { kind: "help" }
   | { kind: "version" }
@@ -32,12 +46,33 @@ const DEFAULT_OPTIONS: CliOptions = {
   print: false,
 };
 
-export function parseCliArgs(argv: string[]): CliCommand {
+export async function parseCliArgs(argv: string[]): Promise<CliCommand> {
   const sessionCommand = parseSessionCommand(argv);
   if (sessionCommand) {
     return sessionCommand;
   }
+  const fastCommand = parseFastCommand(argv);
+  if (fastCommand) {
+    return fastCommand;
+  }
   return parseAgentCommand(argv);
+}
+
+/** The commands that are answered without loading the SDK. */
+const FAST_COMMANDS: Record<string, CliCommand> = {
+  "--help": { kind: "help" },
+  "-h": { kind: "help" },
+  "--version": { kind: "version" },
+  "-v": { kind: "version" },
+};
+
+/**
+ * The command of an argument vector that only asks for the help or the
+ * version. The SDK is not loaded for those, which keeps the startup fast.
+ */
+function parseFastCommand(argv: string[]): CliCommand | undefined {
+  if (argv.length !== 1) return undefined;
+  return FAST_COMMANDS[argv[0]];
 }
 
 function parseSessionCommand(argv: string[]): CliCommand | undefined {
@@ -57,9 +92,12 @@ function parseSessionCommand(argv: string[]): CliCommand | undefined {
   return { kind: "session", action: action as SessionAction, args: argv.slice(2) };
 }
 
-function parseAgentCommand(argv: string[]): CliCommand {
+async function parseAgentCommand(argv: string[]): Promise<CliCommand> {
   let parsed;
   try {
+    // The SDK parses the flags of the agent mode; it is loaded on demand
+    // because it costs about two seconds to import.
+    const { parseArgs } = await import("@earendil-works/pi-coding-agent");
     parsed = parseArgs(argv);
   } catch (error: unknown) {
     return { kind: "error", message: error instanceof Error ? error.message : String(error) };
@@ -81,7 +119,7 @@ function parseAgentCommand(argv: string[]): CliCommand {
   return toAgentCommand(parsed);
 }
 
-function toAgentCommand(parsed: ReturnType<typeof parseArgs>): CliCommand {
+function toAgentCommand(parsed: SdkParsedArgs): CliCommand {
   const options: CliOptions = {
     ...DEFAULT_OPTIONS,
     resume: parsed.continue === true,

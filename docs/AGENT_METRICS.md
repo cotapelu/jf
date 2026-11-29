@@ -5960,6 +5960,29 @@ Result: All major test files now have all it blocks ≤20 lines. Total tests: 13
 
 ---
 
+## Cycle 166 - Lazy SDK Loading In The CLI - 2026-11-28 05:35 UTC
+- **Type**: O (Optimize / performance)
+- **Priority**: HIGH
+- **Duration**: ~60 minutes
+- **Status**: ✅ Success
+- **Test Delta**: +8 tests (`src/tests/cli-startup.test.ts`) and the CLI suites adapted to the asynchronous argument parsing — 1699 → **1707** tests across 165 → 166 files.
+- **Coverage Delta**: Statements 90.16% → **90.00%**, Branches 81.70% → **81.44%**, Functions 90.49% → **90.44%**, Lines 91.30% → **91.10%** (the new module enters the denominator; every line of it is covered by the equality tests).
+- **Performance Delta (measured on the built CLI)**: `jf --help` **1690 ms → 60 ms**, `jf --version` **1690 ms → 60 ms**, `jf session list` **~1600 ms → 130 ms** (measured again inside the gate: `--help` 115 ms, `--version` 112 ms).
+- **Root Cause**: `src/cli/dependencies.ts` imported the Pi SDK statically (`getAgentDir`, `InteractiveMode`, `runPrintMode`) and `src/cli/args.ts` imported `parseArgs` from it. Importing the SDK costs **~1.98 s** (measured: `node -e "import('@earendil-works/pi-coding-agent')"`), because the package index re-exports the whole provider, tool and TUI graph. Every command paid that price, including `--help`, `--version` and the session queries that never touch the SDK.
+- **Changes**:
+  - New `src/cli/agent-dir.ts` mirrors the SDK's `getAgentDir()` (the environment variable `PI_CODING_AGENT_DIR`, the `~/.pi/agent` default and the tilde expansion) so the session roots can be resolved without the SDK. The mirror is **pinned against the SDK itself**: `src/tests/cli-startup.test.ts` asserts that `agentDir()` equals `getAgentDir()` of the SDK for the default, an absolute override and a tilde override.
+  - `src/cli/dependencies.ts` loads `InteractiveMode` and `runPrintMode` dynamically inside `runAgent`, which is the only place that needs the agent runtime.
+  - `src/cli/args.ts` answers `--help`, `-h`, `--version` and `-v` locally and loads the SDK's `parseArgs` dynamically for the agent mode. `parseCliArgs` is now asynchronous and `runCli` awaits it; the public behaviour is unchanged.
+  - The startup budget of the performance gate was lowered from 3000 ms to **1000 ms** — with a measured baseline of ~0.06 s the old budget could no longer detect a regression of the lazy loading. `docs/TESTING_PIPELINE.md` records the new baseline.
+- **Test Evidence (red → green)**: the new suite failed before the change (the SDK factory was called for `--help` and `--version`) and passes afterwards. It asserts that the SDK is **not** loaded for `--help`, `--version` and the session queries, and that it **is** loaded for the agent mode.
+- **Verification**: `npm run lint` → 0 errors, 102 warnings; `npm run typecheck` → clean; 1707/1707 tests pass; `make all-gates` → exit 0 (72 ✓ lines); coverage 90.00/81.44/90.44/91.10; the quality budget stays 86/86 and 16/16; the end-to-end check `jf session create --name "startup check" --tag perf` → `jf session list` (shows the name and the tag) → `jf session delete --yes` works on the built CLI.
+- **System Audit (10 dimensions)**: Business logic — the parsed commands, the help text, the version and the session results are unchanged; the existing CLI suites assert them. E2E — the built CLI was exercised for `--help`, `--version`, `session create`, `session list` and `session delete`. Concurrency — no shared state; the SDK is now imported inside the call that needs it. DB — N/A. Cache — N/A. Idempotency — the commands stay idempotent. Failure scenarios — the SDK import failure now surfaces in the agent path instead of at startup; the error path of an unknown flag still loads the SDK to let the SDK decide whether the flag is unknown. Security — the session roots come from the mirrored agent directory, which is pinned against the SDK, so a change of the SDK convention fails the test suite. Scalability — the CLI starts 20 times faster for the read-only commands. Observability — unchanged.
+- **Known Limit**: the unknown-option path (`jf --bogus`) still loads the SDK (~2 s) because only the SDK knows the complete flag list; it is left that way on purpose to avoid mirroring the parser.
+- **Next**: `src/extensions/master-tool/command-registry.ts` (`execute` 40 lines, `getCommandList` 30, `initializeOnce` 29, `loadCommandMetadata` 23, `getCommandHelp` complexity 12), then the team tools and the codebase plugin capabilities.
+
+
+---
+
 ## Cycle 165 - Git Capability Argument Injection Hardening - 2026-11-28 04:50 UTC
 - **Type**: S (Security) + R (Refactor)
 - **Priority**: CRITICAL

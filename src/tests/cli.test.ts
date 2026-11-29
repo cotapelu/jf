@@ -28,13 +28,13 @@ function sessionFile(id: string, name?: string): string {
 }
 
 describe("cli argument parsing", () => {
-  it("recognises help and version", () => {
-    expect(parseCliArgs(["--help"])).toEqual({ kind: "help" });
-    expect(parseCliArgs(["--version"])).toEqual({ kind: "version" });
+  it("recognises help and version", async () => {
+    await expect(parseCliArgs(["--help"])).resolves.toEqual({ kind: "help" });
+    await expect(parseCliArgs(["--version"])).resolves.toEqual({ kind: "version" });
   });
 
-  it("treats positional arguments as a prompt", () => {
-    const command = parseCliArgs(["explain", "this", "repo"]);
+  it("treats positional arguments as a prompt", async () => {
+    const command = await parseCliArgs(["explain", "this", "repo"]);
 
     expect(command.kind).toBe("agent");
     if (command.kind === "agent") {
@@ -43,11 +43,11 @@ describe("cli argument parsing", () => {
     }
   });
 
-  it("supports print mode, json mode and resume flags", () => {
-    const print = parseCliArgs(["--print", "hello"]);
-    const json = parseCliArgs(["--mode", "json", "hello"]);
-    const resume = parseCliArgs(["--continue"]);
-    const session = parseCliArgs(["--session", "abc"]);
+  it("supports print mode, json mode and resume flags", async () => {
+    const print = await parseCliArgs(["--print", "hello"]);
+    const json = await parseCliArgs(["--mode", "json", "hello"]);
+    const resume = await parseCliArgs(["--continue"]);
+    const session = await parseCliArgs(["--session", "abc"]);
 
     expect(print).toMatchObject({ kind: "agent", message: "hello", options: { print: true } });
     expect(json).toMatchObject({ kind: "agent", options: { json: true } });
@@ -55,20 +55,20 @@ describe("cli argument parsing", () => {
     expect(session).toMatchObject({ kind: "agent", options: { session: "abc" } });
   });
 
-  it("rejects unknown options and print without a message", () => {
-    expect(parseCliArgs(["--bogus"])).toMatchObject({ kind: "error" });
-    expect(parseCliArgs(["--print"])).toMatchObject({ kind: "error" });
+  it("rejects unknown options and print without a message", async () => {
+    await expect(parseCliArgs(["--bogus"])).resolves.toMatchObject({ kind: "error" });
+    await expect(parseCliArgs(["--print"])).resolves.toMatchObject({ kind: "error" });
   });
 
-  it("parses the session namespace", () => {
-    expect(parseCliArgs(["session", "list"])).toEqual({ kind: "session", action: "list", args: [] });
-    expect(parseCliArgs(["session", "info", "abc"])).toEqual({
+  it("parses the session namespace", async () => {
+    await expect(parseCliArgs(["session", "list"])).resolves.toEqual({ kind: "session", action: "list", args: [] });
+    await expect(parseCliArgs(["session", "info", "abc"])).resolves.toEqual({
       kind: "session",
       action: "info",
       args: ["abc"],
     });
-    expect(parseCliArgs(["session"])).toEqual({ kind: "session", action: "help", args: [] });
-    expect(parseCliArgs(["session", "bogus"])).toMatchObject({ kind: "error" });
+    await expect(parseCliArgs(["session"])).resolves.toEqual({ kind: "session", action: "help", args: [] });
+    await expect(parseCliArgs(["session", "bogus"])).resolves.toMatchObject({ kind: "error" });
   });
 });
 

@@ -50,15 +50,15 @@ function writeSession(root: string, id: string, name?: string): string {
 }
 
 describe("session command parsing", () => {
-  it("accepts the new session actions", () => {
+  it("accepts the new session actions", async () => {
     for (const action of ["create", "switch", "rename", "tag"]) {
-      const command = parseCliArgs(["session", action]);
+      const command = await parseCliArgs(["session", action]);
       expect(command).toEqual({ kind: "session", action, args: [] });
     }
   });
 
-  it("rejects an unknown session action", () => {
-    const command = parseCliArgs(["session", "explode"]);
+  it("rejects an unknown session action", async () => {
+    const command = await parseCliArgs(["session", "explode"]);
     expect(command.kind).toBe("error");
   });
 });

@@ -2,18 +2,18 @@ import { existsSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getAgentDir, InteractiveMode, runPrintMode } from "@earendil-works/pi-coding-agent";
 import { type CliOptions } from "./args.js";
+import { agentDir } from "./agent-dir.js";
 import { type CliDependencies, type SessionOperations } from "./run.js";
 import { findSession, projectSessionRoot } from "./session-store.js";
 
 export function defaultSessionRoot(): string {
-  return join(getAgentDir(), "sessions");
+  return join(agentDir(), "sessions");
 }
 
 /** Session directory of the current working directory (SDK-compatible encoding). */
 export function currentProjectSessionRoot(): string {
-  return projectSessionRoot(getAgentDir(), process.cwd());
+  return projectSessionRoot(agentDir(), process.cwd());
 }
 
 export function readPackageVersion(): string {
@@ -34,8 +34,10 @@ function resolveSessionFile(session: string, sessionRoot: string): string | unde
 }
 
 export async function runAgent(options: CliOptions, message?: string): Promise<number> {
-  // Loaded lazily so `--help`, `--version` and session commands never initialise extensions.
+  // Loaded lazily so `--help`, `--version` and session commands never initialise
+  // the SDK or the extensions: the SDK costs about two seconds to import.
   const { createRuntime } = await import("../main.js");
+  const { InteractiveMode, runPrintMode } = await import("@earendil-works/pi-coding-agent");
   const sessionRoot = defaultSessionRoot();
   const sessionFile = options.session ? resolveSessionFile(options.session, sessionRoot) : undefined;
   const runtime = await createRuntime({ sessionFile, resume: options.resume });

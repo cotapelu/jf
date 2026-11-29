@@ -24,7 +24,7 @@ export interface CliDependencies {
 }
 
 export async function runCli(argv: string[], deps: CliDependencies): Promise<number> {
-  const command = parseCliArgs(argv);
+  const command = await parseCliArgs(argv);
   switch (command.kind) {
     case "help":
       deps.write(renderHelp());

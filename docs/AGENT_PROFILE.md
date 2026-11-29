@@ -897,6 +897,26 @@ All previously identified coverage gaps have been addressed. System exceeds qual
 - **Resolution:** `**/__tests__/temp/` is git-ignored; the scratch directory was cleaned.
 - **Rule for future changes:** test scratch directories belong in `.gitignore` from the moment they are introduced.
 
+## Cycle 166 Weakness Updates (2026-11-28)
+
+### Every Command Paid For The Whole SDK
+- **Severity:** HIGH (resolved in Cycle 166)
+- **Failure mode:** the CLI imported the Pi SDK statically, so `--help` and `--version` paid ~1.7 s and the session queries ~1.6 s. The SDK index re-exports the provider, tool and TUI graph, and importing it costs ~2 s.
+- **Resolution:** the SDK is loaded inside the call that needs the agent runtime. The agent directory is mirrored in `src/cli/agent-dir.ts` and pinned against the SDK by an equality test, so the session commands no longer need the SDK at all.
+- **Rule for future changes:** a new import of the SDK in the CLI must be justified — the startup of the read-only commands is a measured gate (1000 ms budget, ~0.06 s baseline).
+
+### The Agent Directory Is Now Mirrored
+- **Severity:** MEDIUM (managed)
+- **Failure mode:** `src/cli/agent-dir.ts` mirrors `getAgentDir()` of the SDK. If the SDK changes its environment variable, its configuration directory or its tilde handling, the mirror drifts.
+- **Mitigation:** `src/tests/cli-startup.test.ts` asserts equality with the SDK for the default, an absolute override and a tilde override; a drift fails the suite instead of silently pointing the CLI at the wrong directory.
+- **Plan:** when the SDK is upgraded, run the equality test first — it is the canary for this mirror.
+
+### The Unknown Option Path Still Loads The SDK
+- **Severity:** LOW (open, accepted)
+- **Failure mode:** `jf --bogus` takes ~2 s because only the SDK knows the complete flag list of the agent mode.
+- **Status:** accepted on purpose. Mirroring the parser would duplicate a hundred lines of the SDK and would drift silently. The path is rare and the chaos check tolerates it.
+
+
 ## Cycle 165 Weakness Updates (2026-11-28)
 
 ### User Supplied Identifiers Reached Git As Options

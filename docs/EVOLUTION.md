@@ -1682,6 +1682,20 @@ The budget makes the remaining debt visible and measurable, so the trajectory is
 - The lint output now contains 188 warnings. They are intentional (the debt has to stay visible), but a team that wants a quiet log can filter them until the budget reaches zero.
 - The budget counts violations, not severity: one 90-line function counts the same as one 21-line function, so the campaign should start with the largest offenders.
 
+## Cycle 166 - Lazy SDK Loading In The CLI (2026-11-28)
+
+### Progress
+- **The startup of the read-only commands is no longer a tax**: `jf --help` went from 1690 ms to 60 ms, `jf session list` from ~1600 ms to 130 ms. The startup budget of the performance gate was lowered from 3000 ms to 1000 ms, so the gate now detects a regression of the lazy loading instead of tolerating it.
+- **A mirrored SDK behaviour is pinned**: the agent directory is mirrored in `src/cli/agent-dir.ts` and asserted to be equal to `getAgentDir()` of the SDK in three configurations.
+- **Test Delta**: +8 tests, 1707 across 166 files; coverage 90.00/81.44/90.44/91.10.
+
+### Trajectory Adjustment
+1. P2 — `src/extensions/master-tool/command-registry.ts`: `execute` (40 lines), `getCommandList` (30), `initializeOnce` (29), `loadCommandMetadata` (23) and `getCommandHelp` (complexity 12).
+2. P2 — the team tools: `team-ops-tool.ts` (`createTeamOpsTool` 39 lines plus four handlers of 22 to 25 lines) and `team-tool.ts` (`createTeamTool` 44 lines, `executeTeamCreation` 26 lines with a complexity of 14).
+3. P2 — the codebase plugin: `call_graph.ts` (`parseFile` 43 lines, three complexity violations), `metrics.ts` (`parseFile` 35 lines), `dependency_tree.ts` (`parseModule` 33 lines), `complexity.ts` (`parseAST` 28 lines).
+4. P3 — the agent mode still needs the SDK (~2 s); a future cycle may measure where the remaining import time goes and whether the extension graph can be loaded in parallel with the first prompt.
+
+
 ## Cycle 165 - Git Capability Argument Injection Hardening (2026-11-28)
 
 ### Progress
